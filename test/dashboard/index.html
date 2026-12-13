@@ -29,6 +29,26 @@ body{font-family:'Segoe UI',Tahoma,'Noto Sans Arabic',system-ui,sans-serif;-webk
 .hidden{display:none!important}
 .row-between{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .mk-line{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;padding:9px 0;border-top:1px solid var(--line)}
+
+/* rw-tokens: design tokens on :root so sheets/toasts appended to body inherit the app palette */
+:root{--bg:#FFF8EC;--surface:#fff;--card:#fff;--chip:#F3EBDD;--navy:#1F3A5F;--orange:#F28C28;--green:#2E7D5B;--red:#C0392B;--muted:#6B7280;--line:#EFE6D4;--title:#1F3A5F}
+body.rw-dark{--bg:#1D2B47;--surface:#283A5E;--card:#283A5E;--chip:#34496F;--title:#EFF4FC;--muted:#A8B6CE;--line:#41567F;--navy:#b5651d}
+body{background:var(--bg);color:var(--title)}
+.sheetwrap{background:rgba(11,26,58,.55);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.sheetwrap .att-sheet{background:var(--surface);color:var(--title);border:1px solid var(--line);box-shadow:0 18px 50px rgba(11,26,58,.38)}
+.sheetwrap .att-sheet .att-title,.sheetwrap .att-sheet label{color:var(--title)}
+.rw-x{background:var(--chip);border:1px solid var(--line);color:var(--title);width:34px;height:34px;border-radius:11px;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.rw-sec{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rw-sec button{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 12px;text-align:start;display:flex;flex-direction:column;gap:6px;cursor:pointer;color:var(--title);font:inherit}
+.rw-sec button .n{font-size:11px;color:var(--muted)}
+.rw-sec button .t{font-size:14px;font-weight:800}
+.rw-sec button .c{font-size:11.5px;color:var(--orange);font-weight:800}
+.rw-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid var(--line);font-size:13.5px}
+.rw-row:first-child{border-top:none}
+.rw-row .s{font-size:11.5px;color:var(--muted)}
+.rw-acts{display:flex;gap:6px}
+.rw-acts button{background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:6px 9px;font-size:11.5px;color:var(--title);cursor:pointer}
+.rw-acts button.del{color:var(--red)}
 </style>
 </head>
 <body>
@@ -77,6 +97,7 @@ function head(title, sub, right = '') {
 
 function shell(inner, title, sub, right) {
   const cls = S.dark ? 'att-app att-dark' : 'att-app';
+  document.body.classList.toggle('rw-dark', !!S.dark);
   document.body.style.background = S.dark ? '#1D2B47' : '#FFF8EC';
   document.getElementById('app').innerHTML = `<div class="${cls}">${head(title, sub, right)}<div class="att-shell" style="display:flex;flex-direction:column;gap:12px">${inner}</div></div>`;
 }
@@ -207,14 +228,15 @@ async function openBranch(slug) {
     const r = await api('ownerEnter', { token: S.token, slug });
     if (!r.ok) return toast('مش قادر أفتح الفرع', 'err');
     const url = APP_BASE + '?b=' + encodeURIComponent(slug) + '&t=' + encodeURIComponent(r.token);
-    window.open(url, '_blank');
+    toast('بندخلك على الفرع...');
+    setTimeout(() => { window.location.href = url; }, 350);
   } catch (e) { toast('مفيش اتصال', 'err'); }
 }
 
 async function menu(slug) {
   const b = S.list.find(x => x.slug === slug);
   if (!b) return;
-  openSheet(`<div class="row-between"><div class="att-title" style="font-size:17px">${esc(b.name)}</div><button class="att-iconbtn" onclick="closeSheet()">×</button></div>
+  openSheet(`<div class="row-between"><div class="att-title" style="font-size:17px">${esc(b.name)}</div><button class="rw-x" onclick="closeSheet()">×</button></div>
     <button class="att-btn att-btn-navy" onclick="editSheet('${esc(slug)}')">تعديل بيانات الفرع</button>
     <button class="att-btn att-btn-ghost" onclick="admins('${esc(slug)}')">إدارة الأدمنز</button>
     <button class="att-btn att-btn-ghost" onclick="copyLink('${esc(slug)}')">نسخ لينك الفرع</button>
@@ -224,7 +246,7 @@ async function menu(slug) {
 
 function editSheet(slug) {
   const b = S.list.find(x => x.slug === slug) || {};
-  openSheet(`<div class="row-between"><div class="att-title" style="font-size:17px">تعديل الفرع</div><button class="att-iconbtn" onclick="closeSheet()">×</button></div>
+  openSheet(`<div class="row-between"><div class="att-title" style="font-size:17px">تعديل الفرع</div><button class="rw-x" onclick="closeSheet()">×</button></div>
     <div class="att-field"><label>اسم الكنيسة بالعربي</label><input id="f-name" value="${esc(b.name)}"></div>
     <div class="att-field"><label>الاسم بالإنجليزي</label><input id="f-en" dir="ltr" value="${esc(b.nameEn)}"></div>
     <div class="att-field"><label>المحافظة</label><input id="f-gov" value="${esc(b.gov)}"></div>
@@ -247,7 +269,7 @@ async function admins(slug) {
   if (!r.ok) return toast('مقدرتش أجيب الأدمنز', 'err');
   const rows = (r.admins || []).map(a => `<div class="mk-line"><div style="min-width:0"><b style="font-size:13px">${esc(a.name || a.username)}</b><div class="att-sub" style="font-size:11px;direction:ltr;text-align:start">${esc(a.username)}</div></div>
     <div style="display:flex;gap:6px;align-items:center">${a.primary ? '<span class="att-perm">الأساسي</span>' : `<button class="att-mini" onclick="resetPw('${esc(slug)}','${esc(a.username)}')">باسورد جديد</button>`}</div></div>`).join('');
-  openSheet(`<div class="row-between"><div class="att-title" style="font-size:17px">أدمنز الفرع</div><button class="att-iconbtn" onclick="closeSheet()">×</button></div>
+  openSheet(`<div class="row-between"><div class="att-title" style="font-size:17px">أدمنز الفرع</div><button class="rw-x" onclick="closeSheet()">×</button></div>
     ${rows || '<div class="att-sub">مفيش أدمنز</div>'}
     <div class="att-sub" style="font-size:12px">الأدمن الأساسي (المالك) مينفعش يتمسح أو يتعدل من أي حد.</div>
     <button class="att-btn att-btn-ghost" onclick="menu('${esc(slug)}')">رجوع</button>`);
@@ -256,7 +278,7 @@ async function admins(slug) {
 async function resetPw(slug, username) {
   const r = await api('branchAdminReset', { token: S.token, slug, username });
   if (!r.ok) return toast(r.error === 'owner_protected' ? 'ده الأدمن الأساسي، مينفعش' : 'مقدرتش أغير الباسورد', 'err');
-  openSheet(`<div class="row-between"><div class="att-title" style="font-size:17px">باسورد جديد</div><button class="att-iconbtn" onclick="closeSheet()">×</button></div>
+  openSheet(`<div class="row-between"><div class="att-title" style="font-size:17px">باسورد جديد</div><button class="rw-x" onclick="closeSheet()">×</button></div>
     <div class="att-sub">${esc(username)}</div>
     <div class="att-card" style="text-align:center"><div class="att-stat-v" style="font-size:20px;direction:ltr">${esc(r.password)}</div></div>
     <div class="att-sub" style="font-size:12px">هيتطلب تغييره أول دخول.</div>
@@ -290,7 +312,7 @@ async function confirmDel(slug) {
 }
 
 function addSheet() {
-  openSheet(`<div class="row-between"><div class="att-title" style="font-size:17px">إضافة فرع</div><button class="att-iconbtn" onclick="closeSheet()">×</button></div>
+  openSheet(`<div class="row-between"><div class="att-title" style="font-size:17px">إضافة فرع</div><button class="rw-x" onclick="closeSheet()">×</button></div>
     <div class="att-field"><label>اسم الكنيسة بالعربي</label><input id="n-name" placeholder="مثال: مارجرجس غيط العنب"></div>
     <div class="att-field"><label>الاسم بالإنجليزي</label><input id="n-en" dir="ltr" placeholder="St George"></div>
     <div class="att-field"><label>المحافظة</label><input id="n-gov" placeholder="الإسكندرية"></div>
