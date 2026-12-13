@@ -1,0 +1,46 @@
+name: build-bundles
+on:
+  push:
+    paths: ['src/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: build-bundles
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: build both bundles from source
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build:root
+          npm run build:test
+      - name: bump shell versions so phones refresh
+        run: |
+          python3 - <<'PY'
+          import io, re
+          def bump(path, pattern):
+              s = io.open(path, encoding='utf-8').read()
+              def up(m):
+                  return m.group(1) + str(int(m.group(2)) + 1)
+              s2 = re.sub(pattern, up, s)
+              io.open(path, 'w', encoding='utf-8').write(s2)
+              print(path, 'bumped' if s2 != s else 'unchanged')
+          bump('index.html', r'(\?v=r)(\d+)')
+          bump('test/index.html', r'(\?v=r)(\d+)')
+          bump('sw.js', r'(rw-shell-v)(\d+)')
+          bump('test/sw.js', r'(att-shell-v)(\d+)')
+          PY
+      - name: commit the built bundles
+        run: |
+          git config user.name rw-bot
+          git config user.email actions@users.noreply.github.com
+          git add -A
+          git diff --cached --quiet || git commit -m "build: bundles rebuilt from source"
+          git push
