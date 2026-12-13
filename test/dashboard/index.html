@@ -250,6 +250,7 @@ async function embedUrl(slug) {
   if (EMBED[slug]) return EMBED[slug];
   const r = await api('ownerEnter', { token: S.token, slug });
   if (!r || !r.ok) return '';
+  saveAppSession(r);
   EMBED[slug] = APP_BASE + '?b=' + encodeURIComponent(slug) + '&t=' + encodeURIComponent(r.token);
   return EMBED[slug];
 }
@@ -278,10 +279,25 @@ async function fillEmbed(slug) {
   }
 }
 
+
+/* Same server session, handed to the app in the shape the app itself stores.
+   No forked login: the token comes from ownerEnter, the shape from its own user record. */
+function appSessionFrom(enter) {
+  const u = (enter && enter.user) || {};
+  const pm = {};
+  (u.perms || []).forEach(function (p) { pm[p] = true; });
+  return { token: enter.token, username: u.username, name: u.name, role: u.role, cls: u.cls || null,
+    perms: pm, mustChange: false, priest: !!u.priest, leader: !!u.leader,
+    leaderStage: u.leaderStage || '', leaderSex: u.leaderSex || '' };
+}
+function saveAppSession(enter) {
+  try { localStorage.setItem('att.session.v1', JSON.stringify(appSessionFrom(enter))); } catch (e) {}
+}
 async function openBranch(slug) {
   try {
     const r = await api('ownerEnter', { token: S.token, slug });
     if (!r.ok) return toast('مش قادر أفتح الفرع', 'err');
+    saveAppSession(r);
     const url = APP_BASE + '?b=' + encodeURIComponent(slug) + '&t=' + encodeURIComponent(r.token);
     toast('بندخلك على الفرع...');
     setTimeout(() => { window.location.href = url; }, 350);
