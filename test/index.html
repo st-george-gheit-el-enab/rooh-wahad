@@ -144,6 +144,51 @@ var t=/noauto/.test(location.search)?0:setTimeout(function(){if(window.attEnter)
     return of.apply(this, arguments);
   };
 
+
+  function rwPublic(slugArg, cb) {
+    fetch(BRANCH_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'branchPublic', slug: slugArg || '' }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d && d.ok) cb(d); })
+      .catch(function () {});
+  }
+
+  var rwInfo = null;
+  function rwApplyHeader() {
+    if (!rwInfo) return;
+    var olds = ['مارجرجس غيط العنب', 'مارجرس غيط العنب'];
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    var n;
+    while ((n = walker.nextNode())) {
+      var t = n.nodeValue;
+      if (!t) continue;
+      var changed = false;
+      for (var i = 0; i < olds.length; i++) {
+        if (t.indexOf(olds[i]) >= 0) { t = t.split(olds[i]).join(rwInfo.name); changed = true; }
+      }
+      if (changed) n.nodeValue = t;
+    }
+    if (rwInfo.image) {
+      var imgs = document.querySelectorAll('img');
+      for (var k = 0; k < imgs.length; k++) {
+        var img = imgs[k];
+        if (img.getAttribute('data-rw-logo')) continue;
+        var w = img.width || img.naturalWidth || 0;
+        if (w && w <= 90) { img.src = rwInfo.image; img.setAttribute('data-rw-logo', '1'); }
+      }
+    }
+    document.title = rwInfo.name;
+  }
+  function rwWatchHeader() {
+    if (!rwInfo) return;
+    var t = null;
+    new MutationObserver(function () {
+      if (t) return;
+      t = setTimeout(function () { t = null; rwApplyHeader(); }, 120);
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    rwApplyHeader();
+  }
+  if (slug) rwPublic(slug, function (d) { rwInfo = d.branch; if (document.readyState !== 'loading') rwWatchHeader(); else document.addEventListener('DOMContentLoaded', rwWatchHeader); });
+
   if (!slug) {
     document.addEventListener('DOMContentLoaded', function () {
       var d = document.createElement('div');
@@ -153,12 +198,36 @@ var t=/noauto/.test(location.search)?0:setTimeout(function(){if(window.attEnter)
       t.textContent = 'اختار كنيستك';
       t.style.cssText = 'font-size:20px;font-weight:800;color:#1F3A5F;margin-bottom:6px';
       d.appendChild(t);
-      BRANCHES.forEach(function (b) {
+      var list = BRANCHES;
+      var draw = function (arr) { arr.forEach(function (b) {
         var btn = document.createElement('button');
         btn.textContent = b.name;
         btn.style.cssText = 'width:100%;max-width:360px;background:#fff;border:1.5px solid #EFE6D4;border-radius:16px;padding:16px;font-size:16px;font-weight:700;color:#1F3A5F;cursor:pointer';
         btn.onclick = function () { localStorage.setItem('rw.branch', b.slug); location.replace('?b=' + b.slug); };
         d.appendChild(btn);
+      }); };
+      draw(list);
+      rwPublic('', function (d) {
+        if (!d.branches || !d.branches.length) return;
+        var act = d.branches.filter(function (x) { return x.state !== 'paused'; });
+        if (!act.length) return;
+        d.innerHTML = '';
+        var tt = document.createElement('div');
+        tt.textContent = 'اختار كنيستك';
+        tt.style.cssText = 'font-size:20px;font-weight:800;color:#1F3A5F;margin-bottom:6px';
+        d.appendChild(tt);
+        act.forEach(function (b) {
+          var btn = document.createElement('button');
+          btn.style.cssText = 'width:100%;max-width:360px;background:#fff;border:1.5px solid #EFE6D4;border-radius:16px;padding:16px;font-size:16px;font-weight:700;color:#1F3A5F;cursor:pointer;display:flex;align-items:center;gap:12px;justify-content:center';
+          if (b.image) { var im = document.createElement('img'); im.src = b.image; im.style.cssText = 'width:36px;height:36px;border-radius:10px;object-fit:cover'; btn.appendChild(im); }
+          var sp = document.createElement('span'); sp.textContent = b.name; btn.appendChild(sp);
+          btn.onclick = function () { localStorage.setItem('rw.branch', b.slug); location.replace('?b=' + b.slug); };
+          d.appendChild(btn);
+        });
+        var nn = document.createElement('div');
+        nn.textContent = 'نسخة تجريبية — بيانات وهمية';
+        nn.style.cssText = 'font-size:12px;color:#6B7280;margin-top:10px';
+        d.appendChild(nn);
       });
       var n = document.createElement('div');
       n.textContent = 'نسخة تجريبية — بيانات وهمية';
