@@ -5,20 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFF8EC">
 <script>(function(){try{var dk=null;var sd=localStorage.getItem('att.dark.v1');if(sd==='true')dk=true;else if(sd==='false')dk=false;if(dk===null)dk=!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);var bg=dk?'#1D2B47':'#FFF8EC';var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.setAttribute('content',bg);document.documentElement.style.background=bg;document.documentElement.setAttribute('data-dk',dk?'1':'0');}catch(e){}})();</script>
-<title>مارجرجس غيط العنب</title>
+<title>روح واحد</title>
 <link rel="manifest" href="manifest.webmanifest" id="att-manifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="مارجرجس">
+<meta name="apple-mobile-web-app-title" content="روح واحد">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script>(function(){try{var l=localStorage.getItem('att.lang.v1');var en=!!l&&l.indexOf('en')>-1;if(en){document.getElementById('att-manifest').href='manifest-en.webmanifest';document.title='St. George Gheit El-Enab';var m=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(m)m.content='St. George'}}catch(e){}})();</script>
+<script>(function(){try{var l=localStorage.getItem('att.lang.v1');var en=!!l&&l.indexOf('en')>-1;if(en){document.getElementById('att-manifest').href='manifest-en.webmanifest';document.title='Rooh Wahad';var m=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(m)m.content='Rooh Wahad'}}catch(e){}})();</script>
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="preload" href="kufi-700.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:'KufiNum';src:url('kufi-700.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap;}</style>
-<link rel="stylesheet" href="bundle.css?v=r556">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231F3A5F' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M12 2v3M10.5 3.5h3M5 21v-8l7-5.5L19 13v8M3 21h18'/><path d='M10 21v-4a2 2 0 0 1 4 0v4'/></svg>">
+<link rel="stylesheet" href="bundle.css?v=r557">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="favicon-16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="favicon.ico" sizes="any">
 <script>window.addEventListener('load',function(){setTimeout(function(){var e=document.createElement('script');e.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';e.defer=true;document.head.appendChild(e);},1500);});</script>
 <script>
 window.OneSignalDeferred = window.OneSignalDeferred || [];
@@ -67,6 +69,10 @@ window.attEnter=function(){try{sessionStorage.setItem('att.entered','1')}catch(e
 @keyframes lring{0%{opacity:.85;transform:scale(.85)}100%{opacity:0;transform:scale(1.55)}}
 #landing .logo .im{width:100%;height:100%;border-radius:50%;overflow:hidden;border:6px solid #F28C28;box-shadow:0 24px 70px rgba(0,0,0,.55),0 0 0 0 rgba(242,140,40,.5);opacity:0;transform:translateY(-70vh) scale(.7);animation:ldown 1.1s .1s cubic-bezier(.2,1,.3,1) forwards,lglow 3.4s 1.4s ease-in-out infinite}
 #landing .logo img{width:100%;height:100%;object-fit:cover;display:block}
+#landing .logo{width:min(78vw,310px);height:auto}
+#landing .logo .rg{display:none}
+#landing .logo .im{width:100%;height:auto;border-radius:0;overflow:visible;border:0;box-shadow:none!important;background:transparent!important;animation:ldown 1.1s .1s cubic-bezier(.2,1,.3,1) forwards}
+#landing .logo .im img{width:100%;height:auto;object-fit:contain}
 @keyframes ldown{to{opacity:1;transform:none}}@keyframes lR{from{opacity:0;transform:translateX(90vw)}to{opacity:1;transform:none}}@keyframes lL{from{opacity:0;transform:translateX(-90vw)}to{opacity:1;transform:none}}@keyframes lB{from{opacity:0;transform:translateY(60vh)}to{opacity:1;transform:none}}@keyframes lT{from{opacity:0;transform:translateY(-40vh)}to{opacity:1;transform:none}}
 @keyframes lglow{50%{box-shadow:0 24px 70px rgba(0,0,0,.55),0 0 0 14px rgba(242,140,40,.16)}}
 #landing .ch{margin-top:26px;font-size:15px;font-weight:700;letter-spacing:.3px;color:#F2B36B;opacity:0;transform:translateX(90vw);animation:lR 1s .8s cubic-bezier(.2,1,.3,1) forwards}
@@ -101,14 +107,14 @@ window.attEnter=function(){try{sessionStorage.setItem('att.entered','1')}catch(e
 </head>
 <body>
 <div id="landing" dir="rtl" onclick="attEnter()"><div class="bg"><i></i><i></i></div>
-<div class="st"><div class="logo"><span class="rg"></span><span class="rg b"></span><div class="im"><img data-src="landing-img/stgeorge.jpg" alt=""></div></div>
-<div class="ch">كنيسة مارجرجس غيط العنب · خدمة الأطفال</div>
+<div class="st"><div class="logo"><span class="rg"></span><span class="rg b"></span><div class="im splash"><img data-src="landing-img/logo-rooh-wahad.png" alt=""></div></div>
+<div class="ch">روح واحد · خدمة الأطفال</div>
 <h1>حضور الأطفال <span>أسهل</span> وأحلى</h1>
 <p class="sub">حضور بضغطة، أسر وأساتذة، افتقاد، ومسابقات. حتى من غير إنترنت.</p>
 <div class="chips"><b>حضور بضغطة</b><b>افتقاد</b><b>بدون إنترنت</b></div>
 </div>
 <div class="ent">ادخل على التطبيق ...</div><div class="bar"><u></u></div></div>
-<script>(function(){var l=document.getElementById('landing');if(!/\bshowland\b/.test(document.documentElement.className))return;var sl=null;try{sl=localStorage.getItem('att.lang.v1')}catch(e){}var en=!!sl&&sl.indexOf('en')>-1;if(en){l.setAttribute('dir','ltr');l.style.direction='ltr';var q=function(c){return l.querySelector(c)};q('.ch').textContent='St. George Church \u00b7 Gheit El-Enab \u00b7 Kids Service';q('h1').innerHTML='Kids attendance, <span>easier</span> and better';q('.sub').textContent='One-tap attendance, families and teachers, follow-up and contests. Works even offline.';var cs=l.querySelectorAll('.chips b');['One-tap attendance','Follow-up','Works offline'].forEach(function(t,i){if(cs[i])cs[i].textContent=t});q('.ent').textContent='Entering the app ...'}
+<script>(function(){var l=document.getElementById('landing');if(!/\bshowland\b/.test(document.documentElement.className))return;var sl=null;try{sl=localStorage.getItem('att.lang.v1')}catch(e){}var en=!!sl&&sl.indexOf('en')>-1;if(en){l.setAttribute('dir','ltr');l.style.direction='ltr';var q=function(c){return l.querySelector(c)};q('.ch').textContent='Rooh Wahad \u00b7 Kids Service';q('h1').innerHTML='Kids attendance, <span>easier</span> and better';q('.sub').textContent='One-tap attendance, families and teachers, follow-up and contests. Works even offline.';var cs=l.querySelectorAll('.chips b');['One-tap attendance','Follow-up','Works offline'].forEach(function(t,i){if(cs[i])cs[i].textContent=t});q('.ent').textContent='Entering the app ...'}
 var t=/noauto/.test(location.search)?0:setTimeout(function(){if(window.attEnter)attEnter()},5000);var o=window.attEnter;window.attEnter=function(){clearTimeout(t);if(l){l.className+=' out'}setTimeout(function(){o()},l?380:0);return false}})();</script>
 <script>if(/\bshowland\b/.test(document.documentElement.className)){document.querySelectorAll('#landing img[data-src]').forEach(function(i){i.src=i.getAttribute('data-src')})}</script>
 <div id="root"></div>
@@ -270,7 +276,7 @@ var t=/noauto/.test(location.search)?0:setTimeout(function(){if(window.attEnter)
   }
 })();
 </script>
-<script src="bundle.js?v=r556"></script>
+<script src="bundle.js?v=r557"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
