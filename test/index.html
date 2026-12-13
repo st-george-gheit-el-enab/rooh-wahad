@@ -138,7 +138,14 @@ var t=/noauto/.test(location.search)?0:setTimeout(function(){if(window.attEnter)
         o.branch = window.RW_BRANCH;
         var init2 = {}; for (var k in init) init2[k] = init[k];
         init2.body = JSON.stringify(o);
-        return of.call(this, BRANCH_API, init2);
+        return of.call(this, BRANCH_API, init2).then(function (res) {
+          try {
+            res.clone().json().then(function (j) {
+              if (j && j.branchPaused) rwPausedNotice(j.branchName || '');
+            }).catch(function () {});
+          } catch (e) {}
+          return res;
+        });
       }
     } catch (e) {}
     return of.apply(this, arguments);
@@ -150,6 +157,33 @@ var t=/noauto/.test(location.search)?0:setTimeout(function(){if(window.attEnter)
       .then(function (r) { return r.json(); })
       .then(function (d) { if (d && d.ok) cb(d); })
       .catch(function () {});
+  }
+
+
+  function rwPausedNotice(name) {
+    if (document.getElementById('rw-paused')) return;
+    var d = document.createElement('div');
+    d.id = 'rw-paused';
+    d.setAttribute('dir', 'rtl');
+    d.style.cssText = 'position:fixed;inset:0;z-index:99998;background:rgba(11,26,58,.55);display:flex;align-items:center;justify-content:center;padding:22px;font-family:system-ui,Tahoma,sans-serif';
+    var c = document.createElement('div');
+    c.style.cssText = 'background:#fff;border-radius:20px;padding:20px;max-width:420px;width:100%;box-shadow:0 18px 50px rgba(11,26,58,.35)';
+    var h = document.createElement('div');
+    h.textContent = 'الفرع متوقف مؤقتًا';
+    h.style.cssText = 'font-size:17px;font-weight:800;color:#C0392B;margin-bottom:10px';
+    var b1 = document.createElement('div');
+    b1.textContent = (name ? ('خدمة ' + name + ' متوقفة حاليًا.') : 'خدمة الفرع متوقفة حاليًا.') + ' حسابك شغال وبياناتك محفوظة، وتقدر تدخل وتشوف كل حاجة، لكن الفرع مش شغال في الخدمة دلوقتي.';
+    b1.style.cssText = 'font-size:13.5px;line-height:1.8;color:#1F3A5F';
+    var b2 = document.createElement('div');
+    b2.textContent = 'لو مش عارف السبب، كلّم مسئول الخدمة.';
+    b2.style.cssText = 'font-size:13px;line-height:1.8;color:#6B7280;margin-top:8px';
+    var btn = document.createElement('button');
+    btn.textContent = 'تمام، فهمت';
+    btn.style.cssText = 'margin-top:16px;width:100%;background:#F28C28;border:none;border-radius:14px;padding:14px;font-size:15px;font-weight:800;color:#fff;cursor:pointer;font-family:inherit';
+    btn.onclick = function () { d.remove(); };
+    c.appendChild(h); c.appendChild(b1); c.appendChild(b2); c.appendChild(btn);
+    d.appendChild(c);
+    document.body.appendChild(d);
   }
 
   var rwInfo = null;
