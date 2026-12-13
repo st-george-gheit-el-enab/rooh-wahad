@@ -65,6 +65,9 @@ body{background:var(--bg);color:var(--title)}
 .rw-pickbtn{background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:12.5px;color:var(--title);cursor:pointer;display:inline-block}
 
 .att-field input::placeholder,.att-field textarea::placeholder{color:var(--muted);opacity:.55;font-weight:400}
+.rw-pager{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 4px 2px;font-size:12.5px;color:var(--muted)}
+.rw-pager button{background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:12.5px;color:var(--title);cursor:pointer;font-family:inherit}
+.rw-pager button[disabled]{opacity:.45;cursor:default}
 </style>
 </head>
 <body>
@@ -122,7 +125,7 @@ function toast(msg, kind) {
   S.msg = { msg, kind };
   const el = document.createElement('div');
   el.className = 'att-toast-layer' + (kind === 'err' ? ' att-toast-layer-err' : '');
-  el.innerHTML = `<div class="att-toast att-toast-${kind === 'err' ? 'err' : 'ok'}"><span class="att-toast-ic">${I.check}</span><span class="att-toast-tx">${esc(msg)}</span></div>`;
+  el.innerHTML = `<div class="att-toast att-toast-${kind === 'err' ? 'err' : 'ok'}">${kind === 'err' ? '' : '<span class="att-toast-ic">' + I.check + '</span>'}<span class="att-toast-tx">${esc(msg)}</span></div>`;
   document.body.appendChild(el);
   setTimeout(() => el.remove(), kind === 'err' ? 4200 : 2400);
 }
@@ -501,13 +504,39 @@ async function openSec(id) {
   if (id === 'branches') { backToList(); return; }
   if (id === 'settings') { S.screen = 'console'; editSheet(S.cur); return; }
   if (!sec.tab) { toast('القسم ده لسه مش جاهز'); return; }
-  S.screen = 'sec'; S.sec = id; S.rows = []; S.head = []; S.secBusy = true; render();
+  S.screen = 'sec'; S.sec = id; S.rows = []; S.head = []; S.page = 1; S.secBusy = true; render();
   try {
     const r = await api('branchRows', { token: S.token, slug: S.cur, section: sec.tab });
     S.secBusy = false;
     if (!r.ok) { toast('مقدرتش أجيب بيانات القسم', 'err'); return; }
     S.rows = r.rows || []; S.head = r.head || []; render();
   } catch (e) { S.secBusy = false; toast('مفيش اتصال بالسيرفر', 'err'); render(); }
+}
+
+
+const PER_PAGE = 15;
+function pageRows(rows) {
+  const pages = Math.max(1, Math.ceil(rows.length / PER_PAGE));
+  if (!S.page || S.page > pages) S.page = 1;
+  const st = (S.page - 1) * PER_PAGE;
+  return rows.slice(st, st + PER_PAGE);
+}
+function pagerHtml(total) {
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+  if (pages <= 1) return '';
+  const cur = S.page || 1;
+  return '<div class="rw-pager">'
+    + '<button' + (cur <= 1 ? ' disabled' : '') + ' onclick="secPage(-1)">السابق</button>'
+    + '<span>صفحة ' + cur + ' من ' + pages + ' · ' + total + '</span>'
+    + '<button' + (cur >= pages ? ' disabled' : '') + ' onclick="secPage(1)">التالي</button>'
+    + '</div>';
+}
+function secPage(d) {
+  const total = (S.rows || []).length;
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+  S.page = Math.min(pages, Math.max(1, (S.page || 1) + d));
+  render();
+  window.scrollTo(0, 0);
 }
 
 function renderSec() {
@@ -560,7 +589,7 @@ function renderSec() {
   if (S.secBusy) list = '<div class="att-sub" style="padding:18px;text-align:center">بجيب البيانات...</div>';
   else if (missingTab) list = '<div class="att-sub" style="padding:18px;text-align:center;line-height:1.8">القسم ده لسه مش متاح في «' + esc(b.name || S.cur) + '»<br>مفيش شيت «' + esc(tabName(sec.tab)) + '» في ملف الفرع. أول ما يتعمل، الصفوف هتظهر هنا وتقدر تعدّل وتحذف.</div>';
   else if (!rows.length) list = '<div class="att-sub" style="padding:18px;text-align:center;line-height:1.8">' + (sec.mode === 'absent' ? 'مفيش حضور مسجل لسه في الفرع ده، فمفيش غايبين نعرضهم.' : 'مفيش صفوف في القسم ده لسه') + '</div>';
-  else list = rows.map(function (r) {
+  else list = pageRows(rows).map(function (r) {
     const isAtt = sec.tab === 'att';
     const name = (isAtt ? (r.cells[2] || r.cells[1]) : (r.cells[1] || r.cells[0])) || '(بدون اسم)';
     const sub = (isAtt ? [r.cells[1], r.cells[3], r.cells[4]] : [r.cells[2], r.cells[3], r.cells[4]]).filter(function (x) { return x && String(x).trim(); }).join(' · ');
@@ -570,7 +599,8 @@ function renderSec() {
 
   const sub = sec.mode === 'absent' && S.lastDay ? ('غايبين يوم ' + S.lastDay + ' · ' + rows.length + ' طفل') : (rows.length + ' صف في ' + (b.name || S.cur));
   const inner = consoleHead('backToConsole()', sec.t, sub)
-    + '<div class="att-card" style="padding:6px 12px">' + list + '</div>';
+    + '<div class="att-card" style="padding:6px 12px">' + list + '</div>'
+    + pagerHtml(rows.length);
   shell(inner, b.name || 'قسم', sec.t, '<button class="att-chip" style="border:none" onclick="backToConsole()">رجوع</button>');
 }
 
