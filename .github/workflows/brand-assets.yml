@@ -20,7 +20,13 @@ jobs:
         run: |
           set -e
           shopt -s nullglob
+          for f in brand-b64/*.tar.b64; do
+            base64 -d "$f" > /tmp/assets.tar.gz
+            tar xzf /tmp/assets.tar.gz -C .
+            echo "extracted $f"
+          done
           for f in brand-b64/*.b64; do
+            case "$f" in *.tar.b64) continue;; esac
             base=$(basename "$f" .b64)
             target=$(echo "$base" | sed 's|__|/|g')
             mkdir -p "$(dirname "$target")"
