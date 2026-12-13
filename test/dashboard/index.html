@@ -49,16 +49,25 @@ body{background:var(--bg);color:var(--title)}
 .rw-acts{display:flex;gap:6px}
 .rw-acts button{background:var(--chip);border:1px solid var(--line);border-radius:10px;padding:6px 9px;font-size:11.5px;color:var(--title);cursor:pointer}
 .rw-acts button.del{color:var(--red)}
+
+.rw-chead{display:flex;align-items:center;gap:10px}
+.rw-chead .rw-x{font-size:20px;line-height:1}
+.rw-upd{position:fixed;inset-inline:12px;bottom:14px;background:var(--navy);color:#fff;border-radius:14px;padding:11px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;box-shadow:0 10px 30px rgba(11,26,58,.35);z-index:9500}
+.rw-upd button{background:var(--orange);border:none;color:#fff;border-radius:10px;padding:7px 12px;font-weight:800;font-size:12.5px}
+
+.rw-acts{flex:0 0 auto;display:flex;gap:6px}
+.rw-acts button{white-space:nowrap;flex:0 0 auto;min-width:52px;text-align:center}
+.rw-row>div:first-child{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script>
 /* روح واحد — owner dashboard. Same design system as the churches app (bundle.css). */
-const API = 'https://script.google.com/macros/s/AKfycbyddJMDyCcauuq5TogWPcF8TznvAcz_K7eL7uW7-TNtcvp4BgaCEg0MAGc-2H9-k3e5/exec';
+const API = 'https://script.google.com/macros/s/AKfycbzpO1l-DENHZqF5m7jja2N9q0T05x-ry-kInRH3xbeWZ49dfLhe_NXiruNVgs3LMmhn/exec';
 const APP_BASE = 'https://st-george-gheit-el-enab.github.io/kids-attendance/test/index.html';
 const LS = { get(k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
-const S = { token: LS.get('rw.token', ''), email: LS.get('rw.email', ''), dark: LS.get('rw.dark', '') === '1', list: [], busy: false, sheet: null, msg: null, otpSent: false };
+const S = { token: LS.get('rw.token', ''), email: LS.get('rw.email', ''), dark: LS.get('rw.dark', '') === '1', list: [], busy: false, sheet: null, msg: null, otpSent: false, cur: '', screen: 'list', sec: '', rows: [], head: [], secBusy: false };
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const n = v => (v == null ? '0' : String(v));
@@ -159,7 +168,7 @@ function card(b) {
   return `<div class="att-card" style="display:flex;flex-direction:column;gap:10px">
     <div style="display:flex;gap:10px;align-items:center">
       ${mark}
-      <div style="flex:1;min-width:0">
+      <div style="flex:1;min-width:0;cursor:pointer" onclick="openConsole('${esc(b.slug)}')">
         <div class="att-tile-t" style="font-size:15px">${esc(b.name)}</div>
         <div class="att-sub" style="font-size:11.5px;margin-top:2px">${esc(b.gov || '')}${b.gov ? ' · ' : ''}${esc(b.slug)}</div>
       </div>
@@ -182,6 +191,8 @@ function card(b) {
 
 function render() {
   if (!S.token) return renderLogin();
+  if (S.screen === 'console') return renderConsole();
+  if (S.screen === 'sec') return renderSec();
   const tot = S.list.reduce((a, b) => { const c = b.counts || {}; return { k: a.k + (c.kids || 0), f: a.f + (c.families || 0), s: a.s + (c.servants || 0) }; }, { k: 0, f: 0, s: 0 });
   const inner = `<div><div class="att-title" style="font-size:20px">الفروع</div><div class="att-sub">كل الكنائس من مكان واحد</div></div>
     <div class="att-stats3">
@@ -237,6 +248,7 @@ async function menu(slug) {
   const b = S.list.find(x => x.slug === slug);
   if (!b) return;
   openSheet(`<div class="row-between"><div class="att-title" style="font-size:17px">${esc(b.name)}</div><button class="rw-x" onclick="closeSheet()">×</button></div>
+    <button class="att-btn att-btn-orange" onclick="openConsole('${esc(slug)}')">لوحة تحكم الفرع</button>
     <button class="att-btn att-btn-navy" onclick="editSheet('${esc(slug)}')">تعديل بيانات الفرع</button>
     <button class="att-btn att-btn-ghost" onclick="admins('${esc(slug)}')">إدارة الأدمنز</button>
     <button class="att-btn att-btn-ghost" onclick="copyLink('${esc(slug)}')">نسخ لينك الفرع</button>
@@ -367,6 +379,172 @@ function _rwFix(root) {
 }
 try { new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(nd => { if (nd.nodeType === 1) _rwFix(nd); }))).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
 if (document.readyState !== 'loading') _rwFix(document); else document.addEventListener('DOMContentLoaded', () => _rwFix(document));
+
+// ================= branch console =================
+const RW_BUILD = 'v8-console';
+const SECTIONS = [
+  { id: 'users',    n: '١',  t: 'الحسابات',            d: 'أدمنز وخدام وأمناء وأولياء أمور', tab: 'users', filter: null },
+  { id: 'kids',     n: '٢',  t: 'الأطفال والأسر',        d: 'الأطفال والفصول',                tab: 'kids',  filter: null },
+  { id: 'att',      n: '٣',  t: 'الحضور والغياب',        d: 'حضور كل يوم خدمة',               tab: 'att',   filter: null },
+  { id: 'absent',   n: '٤',  t: 'الافتقاد والتنبيهات',   d: 'الغياب والتنبيهات',              tab: null },
+  { id: 'servants', n: '٥',  t: 'الخدام والأمناء',       d: 'خدام وأمناء الخدمة',              tab: 'users', filter: 'staff' },
+  { id: 'parents',  n: '٦',  t: 'أولياء الأمور',         d: 'حسابات أولياء الأمور',            tab: 'users', filter: 'ولي أمر' },
+  { id: 'comp',     n: '٧',  t: 'المسابقات والنقط',      d: 'الدرجات والمسابقات',             tab: null },
+  { id: 'lessons',  n: '٨',  t: 'الدروس والرحلات',       d: 'الدروس والرحلات',                tab: null },
+  { id: 'files',    n: '٩',  t: 'الملفات',              d: 'ملفات الخدام لأولياء الأمور',      tab: null },
+  { id: 'msgs',     n: '١٠', t: 'الرسائل والإشعارات',    d: 'رسائل وإشعارات الفرع',            tab: null },
+  { id: 'reports',  n: '١١', t: 'التقارير والتصدير',     d: 'تقارير وتصدير',                  tab: null },
+  { id: 'settings', n: '١٢', t: 'الإعدادات العامة',      d: 'اسم الكنيسة والمحافظة واللينك',    tab: 'settings' },
+  { id: 'branches', n: '١٣', t: 'الفروع',               d: 'كل الفروع من هنا',                tab: 'branches' },
+];
+
+function curBranch() { return S.list.find(function (b) { return b.slug === S.cur; }) || {}; }
+
+function openConsole(slug) { closeSheet(); S.cur = slug; S.screen = 'console'; S.sec = ''; S.rows = []; render(); }
+
+function consoleHead(back, title, sub) {
+  return '<div class="rw-chead"><button class="rw-x" onclick="' + back + '">‹</button><div style="flex:1;min-width:0"><div class="att-sub" style="font-size:12px">' + esc(sub) + '</div><div class="att-title" style="font-size:15px">' + esc(title) + '</div></div></div>';
+}
+
+function renderConsole() {
+  const b = curBranch();
+  const c = b.counts || {};
+  const tiles = SECTIONS.map(function (x) {
+    let cnt = '';
+    if (x.id === 'users') cnt = (c.admins || 0) + (c.servants || 0) + (c.leaders || 0) + (c.guardians || 0) + ' حساب';
+    if (x.id === 'kids') cnt = (c.kids || 0) + ' طفل · ' + (c.families || 0) + ' أسرة';
+    if (x.id === 'servants') cnt = (c.servants || 0) + ' خادم · ' + (c.leaders || 0) + ' أمين';
+    if (x.id === 'parents') cnt = (c.guardians || 0) + ' ولي أمر';
+    if (x.id === 'settings') cnt = b.state === 'paused' ? 'الفرع متوقف' : 'الفرع نشط';
+    if (x.id === 'branches') cnt = S.list.length + ' فرع';
+    return '<button onclick="openSec(\'' + x.id + '\')"><span class="n">قسم ' + x.n + '</span><span class="t">' + esc(x.t) + '</span><span class="c">' + esc(cnt || x.d) + '</span></button>';
+  }).join('');
+  const inner = consoleHead('backToList()', 'لوحة تحكم الفرع', (b.gov || '') + ' · ' + (b.state === 'paused' ? 'الفرع متوقف' : 'الفرع نشط'))
+    + '<div class="rw-sec">' + tiles + '</div>';
+  shell(inner, b.name || 'لوحة التحكم', 'كل حاجة في الفرع من هنا', '<button class="att-chip" style="border:none" onclick="logout()">خروج</button>');
+}
+
+function backToList() { S.screen = 'list'; S.sec = ''; S.rows = []; render(); }
+function backToConsole() { S.screen = 'console'; S.sec = ''; S.rows = []; render(); }
+
+async function openSec(id) {
+  const sec = SECTIONS.find(function (x) { return x.id === id; });
+  if (!sec) return;
+  if (id === 'branches') { backToList(); return; }
+  if (id === 'settings') { S.screen = 'console'; editSheet(S.cur); return; }
+  if (!sec.tab) { toast('بندخلك على ' + sec.t + ' جوه الفرع'); openBranch(S.cur); return; }
+  S.screen = 'sec'; S.sec = id; S.rows = []; S.head = []; S.secBusy = true; render();
+  try {
+    const r = await api('branchRows', { token: S.token, slug: S.cur, section: sec.tab });
+    S.secBusy = false;
+    if (!r.ok) { toast('مقدرتش أجيب بيانات القسم', 'err'); return; }
+    S.rows = r.rows || []; S.head = r.head || []; render();
+  } catch (e) { S.secBusy = false; toast('مفيش اتصال بالسيرفر', 'err'); render(); }
+}
+
+function renderSec() {
+  const sec = SECTIONS.find(function (x) { return x.id === S.sec; }) || {};
+  const b = curBranch();
+  let rows = S.rows;
+  if (sec.filter === 'staff') rows = rows.filter(function (r) { return String(r.cells[2] || '').trim() !== 'ولي أمر' && String(r.cells[2] || '').trim() !== 'مسؤول'; });
+  if (sec.filter) rows = rows.filter(function (r) { return String(r.cells[2] || '').trim() === sec.filter; });
+  const list = S.secBusy
+    ? '<div class="att-sub" style="padding:18px;text-align:center">بجيب البيانات...</div>'
+    : (rows.length ? rows.map(function (r) {
+        const name = r.cells[1] || r.cells[0] || '(بدون اسم)';
+        const sub = [r.cells[2], r.cells[3], r.cells[4]].filter(function (x) { return x && String(x).trim(); }).join(' · ');
+        return '<div class="rw-row"><div style="min-width:0"><div style="font-weight:700">' + esc(name) + '</div><div class="s">' + esc(sub) + '</div></div>'
+          + '<div class="rw-acts"><button onclick="editRow(' + r.i + ')">تعديل</button><button class="del" onclick="delRow(' + r.i + ')">حذف</button></div></div>';
+      }).join('') : '<div class="att-sub" style="padding:18px;text-align:center">مفيش صفوف في القسم ده</div>');
+  const inner = consoleHead('backToConsole()', sec.t, rows.length + ' صف في ' + (b.name || S.cur))
+    + '<div class="att-card" style="padding:6px 12px">' + list + '</div>';
+  shell(inner, b.name || 'قسم', sec.t, '<button class="att-chip" style="border:none" onclick="backToConsole()">رجوع</button>');
+}
+
+function editRow(rowIdx) {
+  const r = S.rows.find(function (x) { return x.i === rowIdx; });
+  if (!r) return;
+  const name = r.cells[1] || '';
+  const extra = r.cells[3] || '';
+  openSheet('<div class="row-between"><div class="att-title" style="font-size:17px">تعديل</div><button class="rw-x" onclick="closeSheet()">×</button></div>'
+    + '<div class="att-field"><label>الاسم</label><input id="rw-n" value="' + esc(name) + '"></div>'
+    + '<div class="att-field"><label>الإيميل / الموبايل</label><input id="rw-e" dir="ltr" value="' + esc(extra) + '"></div>'
+    + '<button class="att-btn att-btn-orange" id="rw-save" onclick="saveRow(' + rowIdx + ')">حفظ التعديل</button>');
+}
+
+async function saveRow(rowIdx) {
+  const btn = document.getElementById('rw-save');
+  const name = document.getElementById('rw-n').value;
+  const extra = document.getElementById('rw-e').value;
+  if (btn) { btn.disabled = true; btn.textContent = 'بتحفظ...'; }
+  try {
+    let r = await api('branchCellSet', { token: S.token, slug: S.cur, section: (SECTIONS.find(function (x) { return x.id === S.sec; }) || {}).tab, row: rowIdx, col: 2, value: name });
+    if (!r.ok) throw new Error(r.error);
+    r = await api('branchCellSet', { token: S.token, slug: S.cur, section: (SECTIONS.find(function (x) { return x.id === S.sec; }) || {}).tab, row: rowIdx, col: 4, value: extra });
+    if (!r.ok) throw new Error(r.error);
+    closeSheet(); toast('اتحفظ'); await openSec(S.sec);
+  } catch (e) {
+    if (btn) { btn.disabled = false; btn.textContent = 'حفظ التعديل'; }
+    toast('مقدرتش أحفظ', 'err');
+  }
+}
+
+function delRow(rowIdx) {
+  const r = S.rows.find(function (x) { return x.i === rowIdx; });
+  const name = r ? (r.cells[1] || r.cells[0] || 'الصف') : 'الصف';
+  confirmSheet({
+    title: 'حذف من الفرع',
+    body: 'هيتحذف «' + name + '» من ' + (curBranch().name || S.cur) + ' نهائي، ومش هيرجع. الحضور والبيانات المرتبطة بيه هتفضل زي ما هي.',
+    yes: 'احذف نهائي',
+    onYes: async function () {
+      const res = await api('branchRowDel', { token: S.token, slug: S.cur, section: (SECTIONS.find(function (x) { return x.id === S.sec; }) || {}).tab, row: rowIdx });
+      if (!res.ok) { toast(res.error === 'protected_owner' ? 'حساب المالك مش بيتحذف' : (res.error === 'last_admin' ? 'ده آخر أدمن في الفرع، مش ينفع يتحذف' : 'مقدرتش أحذف'), 'err'); return false; }
+      toast('اتحذف'); await openSec(S.sec); return true;
+    }
+  });
+}
+
+function confirmSheet(o) {
+  openSheet('<div class="row-between"><div class="att-title" style="font-size:17px">' + esc(o.title) + '</div><button class="rw-x" onclick="closeSheet()">×</button></div>'
+    + '<div class="att-sub" style="font-size:13px;line-height:1.7">' + esc(o.body) + '</div>'
+    + '<button class="att-btn" id="rw-yes" style="background:var(--red);color:#fff" onclick="runConfirm()">' + esc(o.yes) + '</button>'
+    + '<button class="att-btn att-btn-ghost" onclick="closeSheet()">إلغاء</button>');
+  window.__rwConfirm = o;
+}
+
+async function runConfirm() {
+  const o = window.__rwConfirm; if (!o) return;
+  const btn = document.getElementById('rw-yes');
+  if (btn) { btn.disabled = true; btn.textContent = 'بتنفذ...'; }
+  try {
+    const ok = await o.onYes();
+    if (ok !== false) { window.__rwConfirm = null; closeSheet(); }
+    else if (btn) { btn.disabled = false; btn.textContent = o.yes; }
+  } catch (e) {
+    if (btn) { btn.disabled = false; btn.textContent = o.yes; }
+    toast('مفيش اتصال بالسيرفر', 'err');
+  }
+}
+
+// PWA-style update prompt: compare the build marker of the served page with this one
+async function checkBuild() {
+  try {
+    const res = await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' });
+    const txt = await res.text();
+    const m = txt.match(/RW_BUILD\s*=\s*'([^']+)'/);
+    if (m && m[1] !== RW_BUILD) showUpdateBar();
+  } catch (e) {}
+}
+function showUpdateBar() {
+  if (document.getElementById('rw-upd')) return;
+  const d = document.createElement('div');
+  d.id = 'rw-upd';
+  d.className = 'rw-upd';
+  d.innerHTML = '<span>في تحديث جديد</span><button onclick="location.reload()">تحديث</button>';
+  document.body.appendChild(d);
+}
+setTimeout(checkBuild, 4000);
+setInterval(checkBuild, 5 * 60 * 1000);
 
 </script>
 </body>
