@@ -269,17 +269,59 @@ function editSheet(slug) {
     <div class="att-field"><label>اسم الكنيسة بالعربي</label><input id="f-name" value="${esc(b.name)}"></div>
     <div class="att-field"><label>الاسم بالإنجليزي</label><input id="f-en" dir="ltr" value="${esc(b.nameEn)}"></div>
     <div class="att-field"><label>المحافظة</label><input id="f-gov" value="${esc(b.gov)}"></div>
-    <button class="att-btn att-btn-orange" onclick="saveBranch('${esc(slug)}')">حفظ</button>
+    <div class="att-field"><label>صورة الكنيسة (اختياري)</label>
+      <div class="rw-pick">
+        <div class="rw-prev">${b.image ? '<img id="f-prev" src="' + esc(b.image) + '">' : '<img id="f-prev" style="display:none">' + I.church}</div>
+        <label class="rw-pickbtn">اختار صورة من الموبايل<input type="file" accept="image/png,image/jpeg,image/svg+xml" style="display:none" onchange="pickEditImage(this)"></label>
+      </div>
+      <div class="att-sub" style="font-size:11px;line-height:1.6">PNG أو JPG أو SVG · بتتصغر قبل الحفظ · لو ما اخترتش حاجة، الصورة الحالية تفضل زي ما هي.</div>
+    </div>
+    <button class="att-btn att-btn-orange" id="f-save" onclick="saveBranch('${esc(slug)}')">حفظ</button>
     <button class="att-btn att-btn-navy att-cancel" onclick="closeSheet()">إلغاء</button>`);
+}
+
+function pickEditImage(input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  const prev = document.getElementById('f-prev');
+  const reader = new FileReader();
+  reader.onload = function () {
+    const img = new Image();
+    img.onload = function () {
+      const max = 512;
+      let w = img.width, h = img.height;
+      if (w > max || h > max) { const k = Math.min(max / w, max / h); w = Math.round(w * k); h = Math.round(h * k); }
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      let q = 0.85, data = c.toDataURL('image/jpeg', q);
+      while (data.length > 900000 && q > 0.5) { q -= 0.1; data = c.toDataURL('image/jpeg', q); }
+      window.__rwEditImage = data;
+      if (prev) { prev.src = data; prev.style.display = 'block'; }
+      toast('الصورة اتظبطت، دوس حفظ');
+    };
+    img.onerror = function () { toast('مقدرتش أقرا الصورة', 'err'); };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(f);
 }
 
 async function saveBranch(slug) {
   const name = document.getElementById('f-name').value.trim();
   const nameEn = document.getElementById('f-en').value.trim();
   const gov = document.getElementById('f-gov').value.trim();
+  const btn = document.getElementById('f-save');
   if (!name) return toast('اكتب اسم الكنيسة', 'err');
+  if (btn) { btn.disabled = true; btn.textContent = 'بيتحفظ...'; }
   const r = await api('branchSave', { token: S.token, slug, name, nameEn, gov });
-  if (!r.ok) return toast('مقدرتش أحفظ', 'err');
+  if (!r.ok) { if (btn) { btn.disabled = false; btn.textContent = 'حفظ'; } return toast('مقدرتش أحفظ', 'err'); }
+  if (window.__rwEditImage) {
+    if (btn) btn.textContent = 'بيرفع الصورة...';
+    const up = await api('branchImageSet', { token: S.token, slug, data: window.__rwEditImage });
+    window.__rwEditImage = '';
+    if (!up.ok) { closeSheet(); toast('البيانات اتحفظت بس الصورة مش اترفعت', 'err'); load(); return; }
+  }
   closeSheet(); toast('اتحفظ'); load();
 }
 
