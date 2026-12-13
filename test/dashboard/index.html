@@ -83,7 +83,7 @@ body{background:var(--bg);color:var(--title)}
 <script>
 /* روح واحد — owner dashboard. Same design system as the churches app (bundle.css). */
 const API = 'https://script.google.com/macros/s/AKfycbzepds4vDy5nl6AvCIhDmPZtQxtlztLlJEOhJWVOdk3MZ-tHLSSUzD3ZGxGP1KUFOxj/exec';
-const APP_BASE = 'https://st-george-gheit-el-enab.github.io/kids-attendance/test/index.html';
+const APP_BASE = 'https://st-george-gheit-el-enab.github.io/rooh-wahad/test/index.html';
 const LS = { get(k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
 const S = { token: LS.get('rw.token', ''), email: LS.get('rw.email', ''), dark: LS.get('rw.dark', '') === '1', list: [], busy: false, sheet: null, msg: null, otpSent: false, cur: '', screen: 'list', sec: '', rows: [], head: [], secBusy: false, newImage: '' };
 
