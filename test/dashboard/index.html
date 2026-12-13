@@ -4,7 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FFF8EC">
-<title>روح واحد — لوحة الفروع</title>
+<title>روح واحد (داشبورد)</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="روح واحد (داشبورد)">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="favicon.ico" sizes="any">
 <link rel="stylesheet" href="../bundle.css">
 <style>
 @font-face{font-family:'KufiNum';src:url('../kufi-700.woff2') format('woff2');font-weight:700;font-display:block}
@@ -12,8 +18,10 @@ html,body{margin:0;padding:0;background:#FFF8EC}
 body{font-family:'Segoe UI',Tahoma,'Noto Sans Arabic',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .att-app{margin:0;padding:18px 16px 28px;min-height:100vh;box-sizing:border-box}
 @media(min-width:768px){.att-app{padding:26px 28px 36px}}
-.mk-mark{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:#F28C28;background:linear-gradient(135deg,#1e3a5f,#0b1a3a);flex:0 0 auto}
-.mk-mark img{width:100%;height:100%;object-fit:cover;border-radius:12px;border:2px solid var(--orange);box-sizing:border-box}
+.mk-mark{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:#F28C28;background:#1F3A5F;flex:0 0 auto}
+.mk-mark img{width:100%;height:100%;object-fit:contain;padding:7px;border-radius:14px;border:0;box-sizing:border-box;background:transparent}
+.att-apptop{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.att-apptop .att-topbar{margin-top:0;flex:0 0 auto}
 .mk-mark.sm{width:42px;height:42px;border-radius:13px;font-size:16px}
 .mk-grid{display:grid;grid-template-columns:1fr;gap:10px}
 @media(min-width:768px){.mk-grid{grid-template-columns:1fr 1fr}}
@@ -101,7 +109,7 @@ const I = {
 function head(title, sub, right = '') {
   return `<div class="att-apptop">
     <div style="display:flex;align-items:center;gap:10px;min-width:0">
-      <div class="mk-mark sm">${I.church}</div>
+      <div class="mk-mark sm"><img src="cross-badge.png" alt=""></div>
       <div style="min-width:0">
         <div class="att-title" style="font-size:15px;line-height:1.3">${esc(title)}</div>
         <div class="att-sub" style="font-size:11px">${esc(sub)}</div>
@@ -244,60 +252,10 @@ function openSheet(html) {
 }
 function closeSheet() { const d = document.getElementById('sheet'); if (d) d.remove(); }
 
-/* ===== نفس شاشات التطبيق (مش نسخة) ===== */
-const EMBED = {};
-async function embedUrl(slug) {
-  if (EMBED[slug]) return EMBED[slug];
-  const r = await api('ownerEnter', { token: S.token, slug });
-  if (!r || !r.ok) return '';
-  saveAppSession(r);
-  EMBED[slug] = APP_BASE + '?b=' + encodeURIComponent(slug) + '&t=' + encodeURIComponent(r.token);
-  return EMBED[slug];
-}
-function embedFrame(url) {
-  return '<iframe src="' + url + '" style="width:100%;height:620px;border:0;border-radius:16px;background:var(--surface)"></iframe>';
-}
-function embedBlock(title) {
-  const ready = EMBED[S.cur];
-  const body = ready ? embedFrame(ready)
-    : '<div id="rw-embed-box"><div class="att-sub" style="padding:16px;text-align:center">بجهّز الشاشة...</div></div>';
-  return '<div class="att-card" style="padding:10px;margin-bottom:10px">'
-    + '<div class="att-sub" style="font-size:12px;margin-bottom:8px">' + esc(title) + ' — دي شاشة التطبيق نفسها، مش نسخة منها.</div>'
-    + body + '</div>';
-}
-async function fillEmbed(slug) {
-  let url = '';
-  try { url = await embedUrl(slug); } catch (e) { url = ''; }
-  for (let i = 0; i < 24; i++) {
-    const box = document.getElementById('rw-embed-box');
-    if (box) {
-      box.innerHTML = url ? embedFrame(url)
-        : '<div class="att-sub" style="padding:14px;color:var(--red)">مش قادر أفتح شاشة التطبيق دلوقتي.</div>';
-      return;
-    }
-    await new Promise(function (r) { setTimeout(r, 250); });
-  }
-}
-
-
-/* Same server session, handed to the app in the shape the app itself stores.
-   No forked login: the token comes from ownerEnter, the shape from its own user record. */
-function appSessionFrom(enter) {
-  const u = (enter && enter.user) || {};
-  const pm = {};
-  (u.perms || []).forEach(function (p) { pm[p] = true; });
-  return { token: enter.token, username: u.username, name: u.name, role: u.role, cls: u.cls || null,
-    perms: pm, mustChange: false, priest: !!u.priest, leader: !!u.leader,
-    leaderStage: u.leaderStage || '', leaderSex: u.leaderSex || '' };
-}
-function saveAppSession(enter) {
-  try { localStorage.setItem('att.session.v1', JSON.stringify(appSessionFrom(enter))); } catch (e) {}
-}
 async function openBranch(slug) {
   try {
     const r = await api('ownerEnter', { token: S.token, slug });
     if (!r.ok) return toast('مش قادر أفتح الفرع', 'err');
-    saveAppSession(r);
     const url = APP_BASE + '?b=' + encodeURIComponent(slug) + '&t=' + encodeURIComponent(r.token);
     toast('بندخلك على الفرع...');
     setTimeout(() => { window.location.href = url; }, 350);
@@ -608,7 +566,6 @@ function renderSec() {
     if (last) rows.forEach(function (r) { if (String(r.cells[0] || '').slice(0, 10) !== last) return; if (/حاضر/.test(String(r.cells[4] || ''))) present++; else absent++; });
     const box = function (n, t, col) { return '<div class="att-card" style="padding:12px"><div class="att-title" style="font-size:20px;color:' + (col || 'var(--title)') + '">' + n + '</div><div class="att-sub" style="font-size:11.5px">' + t + '</div></div>'; };
     const inner = consoleHead('backToConsole()', sec.t, (b.name || S.cur))
-      + embedBlock('شاشة الحضور والتقارير في التطبيق')
       + (S.secBusy ? '<div class="att-sub" style="padding:18px;text-align:center">بجيب البيانات...</div>'
         : '<div class="rw-sec" style="grid-template-columns:1fr 1fr">'
           + box((c.kids || 0), 'طفل') + box((c.families || 0), 'أسرة')
@@ -620,7 +577,6 @@ function renderSec() {
                   : 'مفيش حضور مسجل في الفرع ده لسه. أول ما الخدام يسجلوا حضور، التقارير هتتعبى لوحدها.')
           + '</div></div>');
     shell(inner, b.name || 'تقارير', sec.t, '<button class="att-chip" style="border:none" onclick="backToConsole()">رجوع</button>');
-    fillEmbed(S.cur);
     return;
   }
 
@@ -651,11 +607,9 @@ function renderSec() {
 
   const sub = sec.mode === 'absent' && S.lastDay ? ('غايبين يوم ' + S.lastDay + ' · ' + rows.length + ' طفل') : (rows.length + ' صف في ' + (b.name || S.cur));
   const inner = consoleHead('backToConsole()', sec.t, sub)
-    + (sec.tab === 'att' ? embedBlock('شاشة تسجيل الحضور في التطبيق') : '')
     + '<div class="att-card" style="padding:6px 12px">' + list + '</div>'
     + pagerHtml(rows.length);
   shell(inner, b.name || 'قسم', sec.t, '<button class="att-chip" style="border:none" onclick="backToConsole()">رجوع</button>');
-  if (sec.tab === 'att') fillEmbed(S.cur);
 }
 
 function rowCols() {
@@ -884,6 +838,14 @@ function showPrev(src) {
   if (p) p.innerHTML = '<img src="' + src + '" alt="">';
 }
 
+</script>
+<script>
+// Installable as its own app on his phone, next to the attendance app.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+}
 </script>
 </body>
 </html>
