@@ -1,5 +1,5 @@
-# مارجرجس غيط العنب — حضور خدمة الأطفال
-# St. George - Gheit El Enab — Kids Service Attendance
+# روح واحد — حضور خدمة الأطفال
+# Rooh Wahad — Kids Service Attendance
 
 موقع تسجيل حضور أطفال الخدمة، شغال كـ PWA على GitHub Pages، والبيانات على Google Sheet خاصة عن طريق Google Apps Script.
 

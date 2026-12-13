@@ -1,8 +1,8 @@
 {
-  "name": "kids-attendance",
+  "name": "rooh-wahad",
   "version": "1.0.0",
   "private": true,
-  "description": "مارجرجس غيط العنب — kids service attendance PWA",
+  "description": "روح واحد — kids service attendance PWA for several churches (branches)",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "esbuild src/main.tsx --bundle --minify --outfile=dist/bundle.js --loader:.css=css --jsx=automatic --define:SHOT_HOOKS=false --define:process.env.NODE_ENV='\"production\"' && esbuild src/pdfview-entry.tsx --bundle --minify --format=iife --outfile=dist/pdfview.js && cp node_modules/pdfjs-dist/build/pdf.worker.min.mjs dist/pdf.worker.min.js",
