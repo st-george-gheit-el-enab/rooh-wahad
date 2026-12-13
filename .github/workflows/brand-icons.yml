@@ -1,0 +1,42 @@
+name: brand-icons
+on:
+  push:
+    paths: ['assets-src/**']
+permissions:
+  contents: write
+concurrency:
+  group: brand-icons
+jobs:
+  write:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: decode icons
+        run: |
+          python3 - <<'PY'
+          import base64, pathlib
+          for p in sorted(pathlib.Path('assets-src').glob('*.b64')):
+              cur = None
+              buf = []
+              def flush():
+                  if cur:
+                      pathlib.Path(cur).write_bytes(base64.b64decode(''.join(buf)))
+                      print('wrote', cur)
+              for line in p.read_text().splitlines():
+                  if line.startswith('=== '):
+                      flush()
+                      cur = line[4:].strip()
+                      buf = []
+                  elif line.strip():
+                      buf.append(line.strip())
+              flush()
+          PY
+      - name: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git rm -r --quiet assets-src
+          git add -A
+          git commit -m "Icons, favicons and dashboard badge: new artwork"
+          git push
