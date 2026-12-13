@@ -161,6 +161,7 @@ var t=/noauto/.test(location.search)?0:setTimeout(function(){if(window.attEnter)
     while ((n = walker.nextNode())) {
       var t = n.nodeValue;
       if (!t) continue;
+      if (t.indexOf(rwInfo.name) >= 0) continue;
       var changed = false;
       for (var i = 0; i < olds.length; i++) {
         if (t.indexOf(olds[i]) >= 0) { t = t.split(olds[i]).join(rwInfo.name); changed = true; }
