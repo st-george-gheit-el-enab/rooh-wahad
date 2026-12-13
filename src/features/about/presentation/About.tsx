@@ -215,7 +215,7 @@ export function AboutScreen({ lang, dark, setDark, setLang, onBack }: { lang: La
                 </section>)}
             </div>
             : <div className="att-card" data-testid="about-screen" style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <Txt className="att-title" s={17}>Kids service app, St George Church, Gheit El Enab</Txt>
+                <Txt className="att-title" s={17}>Rooh Wahad - kids service app</Txt>
                 <Txt s={14.5} style={{ lineHeight: 1.9 }}>Installable mobile web app for a church kids' service: attendance, follow-up visits, a daily log, statistics, contests, and a parent view. Arabic and English, light and dark, works offline.</Txt>
                 <Txt className="att-sub" s={12.5}>Every leader and teacher sees only what belongs to them.</Txt>
             </div>}

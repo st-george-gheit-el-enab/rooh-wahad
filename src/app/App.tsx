@@ -242,7 +242,7 @@ import { PhoneField } from '../core/ui/PhoneField';
 import { AddrEditor, ParentAddress } from '../features/followup/presentation/AddrEditor';
 import { EventsPage, ParentEvents } from '../features/events/presentation/Events';
 import { KidLike, Match, matchKids } from '../features/kids/domain/kidMatch';
-import { CHURCH_IMG } from '../core/assets/churchImg';
+import { setBrandDark } from '../core/assets/churchImg';
 import { NoteRow, NoteSkel } from '../features/notifications/presentation/NoteRow';
 import { ModeButtons } from '../core/ui/ModeButtons';
 import { FileCard } from '../core/ui/FileCard';
@@ -258,6 +258,8 @@ import { Txt } from '../core/ui/Txt';
 export function App() {
     const [lang, setLang] = useLocalState<Lang>('att.lang.v1', 'ar');
     const [dark, setDark] = useLocalState<boolean>('att.dark.v1', (() => { try { return !!window.matchMedia('(prefers-color-scheme: dark)').matches; } catch { return false; } })());
+    // The lockup on a dark surface is the white-lettered twin of the same artwork.
+    setBrandDark(dark);
     useEffect(() => {
         const bg = dark ? '#1D2B47' : '#FFF8EC';
         // While the landing is on screen the status bar must match the landing's own top edge,
@@ -419,9 +421,9 @@ export function App() {
             const en = lang === 'en';
             const ml = document.getElementById('att-manifest') as HTMLLinkElement | null;
             if (ml) ml.href = en ? 'manifest-en.webmanifest' : 'manifest.webmanifest';
-            document.title = en ? 'St. George Gheit El-Enab' : 'مارجرجس غيط العنب';
+            document.title = en ? 'Rooh Wahad' : 'روح واحد';
             const mt = document.querySelector('meta[name="apple-mobile-web-app-title"]') as HTMLMetaElement | null;
-            if (mt) mt.content = en ? 'St. George' : 'مارجرجس';
+            if (mt) mt.content = en ? 'Rooh Wahad' : 'روح واحد';
         } catch { /* ignore */ }
     }, [lang]);
     // Home-screen icon badge (Badging API): number of unread notifications. Cleared when read or on logout.

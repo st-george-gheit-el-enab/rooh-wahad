@@ -6,7 +6,7 @@ import type { Kid } from '../../features/kids/domain/kid';
 import type { Lang, Session } from '../../features/auth/domain/session';
 
 export const T = {
-    appTitle: { ar: 'مارجرجس غيط العنب', en: 'St. George - Gheit El Enab' },
+    appTitle: { ar: 'روح واحد', en: 'Rooh Wahad' },
     appSub: { ar: 'سجل حضور أطفالك بضغطة واحدة', en: 'Mark attendance with one tap' },
     demo: { ar: 'بيانات تجريبية', en: 'Demo data' },
     live: { ar: 'متصل بالشيت', en: 'Linked to the Sheet' },
@@ -364,7 +364,7 @@ export const T = {
     instOpen: { ar: 'التطبيق متثبت عندك. افتحه من أيقونته على الشاشة الرئيسية.', en: 'The app is installed. Open it from its home-screen icon.' },
     instClose: { ar: 'إغلاق', en: 'Close' },
     updTitle: { ar: 'اتحدّث التطبيق لآخر نسخة', en: 'The app was updated' },
-    updBody: { ar: 'فيه شكل جديد وتحسينات: شاشة ترحيب متحركة، أيقونة أسرة القديس مارجرجس، وتنبيه تثبيت التطبيق.', en: 'New look and improvements: animated welcome screen, St George icon, and an install prompt.' },
+    updBody: { ar: 'فيه شكل جديد وتحسينات: شعار روح واحد، شاشة ترحيب متحركة، وتنبيه تثبيت التطبيق.', en: 'New look and improvements: the Rooh Wahad mark, an animated welcome screen, and an install prompt.' },
     instDone: { ar: 'تمام', en: 'Got it' },
     quick: { ar: 'إجراءات سريعة', en: 'Quick actions' },
     newClass: { ar: 'فصل جديد', en: 'New class' },

@@ -33,7 +33,7 @@ export function UpdateBanner({ lang }: { lang: Lang }) {
     const phase = el < 1000 ? 1 : el < 2200 ? 2 : 3;
     const steps = ar ? ['تحميل النسخة الجديدة', 'تجهيز التطبيق', 'فتح تاني لوحده'] : ['Downloading the new version', 'Getting the app ready', 'Reopening by itself'];
     return <div className={'upd-screen' + (el >= 2900 ? ' out' : '')} role="alert" aria-busy="true" dir={ar ? 'rtl' : 'ltr'}>
-        <div className="upd-head"><img src={CHURCH_IMG} alt="" className="upd-logo" /><div className="upd-name">{ar ? 'مارجرجس غيط العنب' : 'St George Gheit El Enab'}</div></div>
+        <div className="upd-head"><img src={CHURCH_IMG} alt="" className="upd-logo" /><div className="upd-name">{ar ? 'روح واحد' : 'Rooh Wahad'}</div></div>
         <div className="upd-card">
             <div className="upd-row"><div className="upd-title">{ar ? 'تحديث جديد' : 'New update'}</div><div className="upd-count" key={left}>{digit(left)}</div></div>
             {steps.map((t, i) => { const done = phase > i + 1 - 0 && i + 1 < phase; const on = i + 1 === phase; return <div key={i} className={'upd-step' + (done ? ' done' : on ? ' on' : '')}><span className="upd-dot">{done ? '✓' : on ? '●' : ''}</span><span>{t}</span></div>; })}

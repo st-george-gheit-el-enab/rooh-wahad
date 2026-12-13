@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { Lang } from '../../features/auth/domain/session';
 import { t } from '../i18n/strings';
-import { CHURCH_IMG } from '../assets/churchImg';
+import { brandLogo } from '../assets/churchImg';
 
 // ---- Install prompt (Android native prompt, iPhone guided card). Never nags: "not now" is remembered. ----
 export let deferredInstall: any = null;
@@ -104,7 +104,7 @@ export function InstallCard({ lang, panel }: { lang: Lang; panel?: boolean }) {
         style={{ ...style, background: 'var(--navy)', color: '#fff', borderRadius: 22, padding: '14px 16px 14px', boxShadow: '0 18px 50px rgba(0,0,0,.4)', border: '1px solid rgba(255,255,255,.12)' }}>
         <style>{'@keyframes att-slide-down{from{transform:translateY(-130%);opacity:0}to{transform:none;opacity:1}}'}</style>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <img src={CHURCH_IMG} alt="" style={{ width: 46, height: 46, borderRadius: 13, objectFit: 'cover', border: '2px solid var(--orange)', flexShrink: 0 }} />
+            <img src={brandLogo()} alt="" style={{ width: 46, height: 46, borderRadius: 13, objectFit: 'cover', border: '2px solid var(--orange)', flexShrink: 0 }} />
             <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontWeight: 800, fontSize: 16 }}>{installedHint ? t('instOpen', lang) : t('instTitle', lang)}</div>
                 {!installedHint && <div style={{ fontSize: 12.5, opacity: .8, lineHeight: 1.5 }}>{t('instSub', lang)}</div>}

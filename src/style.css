@@ -737,9 +737,9 @@ body{margin:0;background:#FFF8EC;}
 /* Update screen (blocks the whole app while the new version reloads) */
 .upd-screen{position:fixed;inset:0;z-index:100000;background:var(--bg);display:flex;flex-direction:column;align-items:center;overflow:auto;animation:updIn .35s ease both}
 .upd-screen.out{animation:updOut .4s ease both}
-.upd-head{width:100%;min-height:290px;background:linear-gradient(180deg,#F28C28,#f5a04c);border-radius:0 0 50% 50%/0 0 36px 36px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;padding:24px 16px 44px;box-sizing:border-box;color:#fff}
-.upd-logo{width:110px;height:110px;border-radius:28px;box-shadow:0 10px 28px rgba(0,0,0,.25);border:4px solid rgba(255,255,255,.9);background:#1e3a5f;object-fit:cover;animation:updPop .6s ease both}
-.upd-name{color:#fff;font-weight:800;font-size:18px;text-align:center}
+.upd-head{width:100%;min-height:290px;background:linear-gradient(180deg,#FFF8EC,#FBE9CF);border-radius:0 0 50% 50%/0 0 36px 36px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;padding:24px 16px 44px;box-sizing:border-box;color:var(--navy)}
+.upd-logo{width:min(62vw,240px);height:auto;border-radius:0;box-shadow:none;border:0;background:transparent;object-fit:contain;animation:updPop .6s ease both}
+.upd-name{color:var(--navy);font-weight:800;font-size:18px;text-align:center}
 .upd-card{margin-top:-34px;width:min(320px,calc(100% - 40px));background:var(--surface);border:1.5px solid var(--line);border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:16px;box-shadow:0 12px 30px rgba(0,0,0,.15);box-sizing:border-box;animation:updUp .5s .1s ease both}
 .upd-row{display:flex;justify-content:space-between;align-items:center}
 .upd-title{font-size:22px;font-weight:800;color:var(--title)}

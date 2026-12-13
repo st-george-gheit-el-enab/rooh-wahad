@@ -6,7 +6,7 @@ import { EMAIL_RE } from '../domain/validation';
 import { t } from '../../../core/i18n/strings';
 import { ForgotPassword } from './ForgotPassword';
 import { ModeButtons } from '../../../core/ui/ModeButtons';
-import { CHURCH_IMG } from '../../../core/assets/churchImg';
+import { brandLogo } from '../../../core/assets/churchImg';
 import { I } from '../../../core/i18n/icons';
 import { PwField } from '../../../core/ui/PwField';
 import { Txt } from '../../../core/ui/Txt';
@@ -36,7 +36,7 @@ export function Login({ lang, onPick, onLiveLogin, dark, setDark, setLang }: { l
     return <div className="att-shell" style={{ justifyContent: 'center', minHeight: 520 }}>
         <div className="att-topbar"><span className="att-chip" style={{ border: 'none', background: 'var(--chip)' }}>{t(live ? 'live' : 'demo', lang)}</span><ModeButtons dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></div>
         <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center', marginTop: 12 }}>
-            <img src={CHURCH_IMG} alt="" style={{ width: 104, height: 104, borderRadius: '50%', objectFit: 'cover', border: '3px solid var(--orange)', boxShadow: '0 8px 20px rgba(31,58,95,.3)' }} />
+            <img src={brandLogo(dark)} alt="" style={{ width: 'min(76vw, 300px)', height: 'auto', display: 'block' }} />
             <Txt className="att-title" s={26}>{t('appTitle', lang)}</Txt>
             <div className="att-sub">{t('appSub', lang)}</div>
         </div>

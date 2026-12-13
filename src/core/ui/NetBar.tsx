@@ -1,6 +1,6 @@
 import React from 'react';
 import { netPending, netSubs, netWrites } from '../api/client';
-import { CHURCH_IMG } from '../assets/churchImg';
+import { brandLogo } from '../assets/churchImg';
 
 // The very first load covers the whole app, so it all appears together.
 // Every load after that only covers the content area: the header and tabs stay usable,
@@ -71,7 +71,7 @@ export function NetBar() {
         const kind = ['list', 'cards', 'cards', 'tiles', 'rows'][ix] || 'rows';
         const bar = (w: string, h = 13) => <div className="sk-l sh" style={{ width: w, height: h }} />;
         return <div className={'att-block att-skelpage' + (first ? ' att-gate' : '')} data-skel-ignore style={first ? undefined : { top: spot.top }} role="status" aria-busy="true"><div className="sk-wrap">
-            <div className="sk-brand"><img src={CHURCH_IMG} alt="" /><div className="sk-brand-t">{en ? 'St. George · Gheit El-Enab' : 'مارجرجس غيط العنب'}</div></div>
+            <div className="sk-brand"><img src={brandLogo()} alt="" /><div className="sk-brand-t">{en ? 'Rooh Wahad' : 'روح واحد'}</div></div>
             <div className="sk-top"><span className="sk-ic"><i /></span><span className="sk-txt">{en ? 'Loading' : 'بيحمّل'}</span><span className="att-dots" aria-hidden="true"><i /><i /><i /></span></div>
             {kind === 'tiles' && <div className="sk-tiles">{[0, 1, 2, 3].map(i => <div key={i} className="sk-card sk-tile" style={{ animationDelay: (i * 0.08) + 's' }}>{bar('45%')}{bar('70%', 22)}</div>)}</div>}
             {kind === 'list' && <><div className="sk-chips">{[0, 1, 2, 3].map(i => <div key={i} className="sk-chip sh" />)}</div>{[0, 1, 2, 3, 4].map(i => <div key={i} className="sk-card sk-row" style={{ animationDelay: (i * 0.08) + 's' }}><div className="sk-av sh" /><div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>{bar((72 - i * 6) + '%')}{bar('38%', 9)}</div><div className="sk-pill sh" /></div>)}</>}

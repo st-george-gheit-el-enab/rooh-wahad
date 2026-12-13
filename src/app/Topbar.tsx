@@ -7,7 +7,7 @@ import { Snack } from '../core/ui/Snack';
 import { isOwnerUsername } from '../features/auth/domain/session';
 import { EMAIL_RE } from '../features/auth/domain/validation';
 import React from 'react';
-import { CHURCH_IMG } from '../core/assets/churchImg';
+import { brandLogo } from '../core/assets/churchImg';
 import { t } from '../core/i18n/strings';
 import { STAFF_EN } from '../core/i18n/names';
 import { num } from '../core/ui/pager';
@@ -109,7 +109,7 @@ export function Topbar(s: TopbarProps) {
     }, [session && session.token]);
     return <><div className="att-apptop">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-            <img src={CHURCH_IMG} alt="" style={{ width: 42, height: 42, borderRadius: 13, objectFit: 'cover', border: '2px solid var(--orange)', flexShrink: 0 }} />
+            <img src={brandLogo()} alt="" style={{ width: 42, height: 42, borderRadius: 13, objectFit: 'cover', border: '2px solid var(--orange)', flexShrink: 0 }} />
             <div style={{ minWidth: 0 }}>
                 <Txt className="att-title" s={15} style={{ lineHeight: 1.3 }}>{t('appTitle', lang)}</Txt>
                 <Txt className="att-sub" s={11}>{session ? (lang === 'en' ? (session.nameEn || STAFF_EN[session.name] || session.name) : session.name) : (role === 'admin' ? t('admin', lang) : role === 'parent' ? t('roleParent', lang) : t('servant', lang))} · {t(session ? 'live' : 'demo', lang)}</Txt>
