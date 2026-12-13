@@ -412,14 +412,14 @@ const SECTIONS = [
   { id: 'users',    n: '١',  t: 'الحسابات',            d: 'أدمنز وخدام وأمناء وأولياء أمور', tab: 'users', filter: null },
   { id: 'kids',     n: '٢',  t: 'الأطفال والأسر',        d: 'الأطفال والفصول',                tab: 'kids',  filter: null },
   { id: 'att',      n: '٣',  t: 'الحضور والغياب',        d: 'حضور كل يوم خدمة',               tab: 'att',   filter: null },
-  { id: 'absent',   n: '٤',  t: 'الافتقاد والتنبيهات',   d: 'الغياب والتنبيهات',              tab: null },
+  { id: 'absent',   n: '٤',  t: 'الافتقاد والتنبيهات',   d: 'الغياب والتنبيهات',              tab: 'att', mode: 'absent' },
   { id: 'servants', n: '٥',  t: 'الخدام والأمناء',       d: 'خدام وأمناء الخدمة',              tab: 'users', filter: 'staff' },
   { id: 'parents',  n: '٦',  t: 'أولياء الأمور',         d: 'حسابات أولياء الأمور',            tab: 'users', filter: 'ولي أمر' },
-  { id: 'comp',     n: '٧',  t: 'المسابقات والنقط',      d: 'الدرجات والمسابقات',             tab: null },
-  { id: 'lessons',  n: '٨',  t: 'الدروس والرحلات',       d: 'الدروس والرحلات',                tab: null },
-  { id: 'files',    n: '٩',  t: 'الملفات',              d: 'ملفات الخدام لأولياء الأمور',      tab: null },
-  { id: 'msgs',     n: '١٠', t: 'الرسائل والإشعارات',    d: 'رسائل وإشعارات الفرع',            tab: null },
-  { id: 'reports',  n: '١١', t: 'التقارير والتصدير',     d: 'تقارير وتصدير',                  tab: null },
+  { id: 'comp',     n: '٧',  t: 'المسابقات والنقط',      d: 'الدرجات والمسابقات',             tab: 'comp' },
+  { id: 'lessons',  n: '٨',  t: 'الدروس والرحلات',       d: 'الدروس والرحلات',                tab: 'lessons' },
+  { id: 'files',    n: '٩',  t: 'الملفات',              d: 'ملفات الخدام لأولياء الأمور',      tab: 'files' },
+  { id: 'msgs',     n: '١٠', t: 'الرسائل والإشعارات',    d: 'رسائل وإشعارات الفرع',            tab: 'msgs' },
+  { id: 'reports',  n: '١١', t: 'التقارير والتصدير',     d: 'تقارير وتصدير',                  tab: 'att', mode: 'reports' },
   { id: 'settings', n: '١٢', t: 'الإعدادات العامة',      d: 'اسم الكنيسة والمحافظة واللينك',    tab: 'settings' },
   { id: 'branches', n: '١٣', t: 'الفروع',               d: 'كل الفروع من هنا',                tab: 'branches' },
 ];
@@ -458,7 +458,7 @@ async function openSec(id) {
   if (!sec) return;
   if (id === 'branches') { backToList(); return; }
   if (id === 'settings') { S.screen = 'console'; editSheet(S.cur); return; }
-  if (!sec.tab) { toast('بندخلك على ' + sec.t + ' جوه الفرع'); openBranch(S.cur); return; }
+  if (!sec.tab) { toast('القسم ده لسه مش جاهز'); return; }
   S.screen = 'sec'; S.sec = id; S.rows = []; S.head = []; S.secBusy = true; render();
   try {
     const r = await api('branchRows', { token: S.token, slug: S.cur, section: sec.tab });
@@ -471,21 +471,64 @@ async function openSec(id) {
 function renderSec() {
   const sec = SECTIONS.find(function (x) { return x.id === S.sec; }) || {};
   const b = curBranch();
-  let rows = S.rows;
+  const c = b.counts || {};
+  const tabName = function (id) {
+    const m = { kids: 'الأطفال', families: 'الفصول', users: 'المستخدمين', att: 'الحضور', msgs: 'الإشعارات', lessons: 'تحضير الدروس', comp: 'مسابقات٢', files: 'ملفات الأهل' };
+    return m[id] || id;
+  };
+
+  if (sec.mode === 'reports') {
+    const rows = S.rows || [];
+    const days = [];
+    rows.forEach(function (r) { const d = String(r.cells[0] || '').slice(0, 10); if (d && days.indexOf(d) === -1) days.push(d); });
+    days.sort();
+    const last = days.length ? days[days.length - 1] : '';
+    let present = 0, absent = 0;
+    if (last) rows.forEach(function (r) { if (String(r.cells[0] || '').slice(0, 10) !== last) return; if (/حاضر/.test(String(r.cells[4] || ''))) present++; else absent++; });
+    const box = function (n, t, col) { return '<div class="att-card" style="padding:12px"><div class="att-title" style="font-size:20px;color:' + (col || 'var(--title)') + '">' + n + '</div><div class="att-sub" style="font-size:11.5px">' + t + '</div></div>'; };
+    const inner = consoleHead('backToConsole()', sec.t, (b.name || S.cur))
+      + (S.secBusy ? '<div class="att-sub" style="padding:18px;text-align:center">بجيب البيانات...</div>'
+        : '<div class="rw-sec" style="grid-template-columns:1fr 1fr">'
+          + box((c.kids || 0), 'طفل') + box((c.families || 0), 'أسرة')
+          + box((c.servants || 0), 'خادم') + box((c.leaders || 0), 'أمين خدمة')
+          + box((c.admins || 0), 'أدمن') + box((c.guardians || 0), 'ولي أمر')
+          + '</div>'
+          + '<div class="att-card" style="padding:12px 14px;margin-top:10px"><div class="att-sub" style="font-size:12.5px;line-height:1.8">'
+          + (last ? ('آخر يوم حضور مسجل: <b dir="ltr">' + esc(last) + '</b><br>حاضر: <b>' + present + '</b> · غايب: <b style="color:var(--red)">' + absent + '</b><br>عدد أيام الحضور المسجلة: <b>' + days.length + '</b>')
+                  : 'مفيش حضور مسجل في الفرع ده لسه. أول ما الخدام يسجلوا حضور، التقارير هتتعبى لوحدها.')
+          + '</div></div>');
+    shell(inner, b.name || 'تقارير', sec.t, '<button class="att-chip" style="border:none" onclick="backToConsole()">رجوع</button>');
+    return;
+  }
+
+  let rows = S.rows || [];
+  if (sec.mode === 'absent') {
+    const days = [];
+    rows.forEach(function (r) { const d = String(r.cells[0] || '').slice(0, 10); if (d && days.indexOf(d) === -1) days.push(d); });
+    days.sort();
+    const last = days.length ? days[days.length - 1] : '';
+    rows = last ? rows.filter(function (r) { return String(r.cells[0] || '').slice(0, 10) === last && !/حاضر/.test(String(r.cells[4] || '')); }) : [];
+    S.lastDay = last;
+  }
   if (sec.filter === 'staff') rows = rows.filter(function (r) { return String(r.cells[2] || '').trim() !== 'ولي أمر' && String(r.cells[2] || '').trim() !== 'مسؤول'; });
   if (sec.filter) rows = rows.filter(function (r) { return String(r.cells[2] || '').trim() === sec.filter; });
-  const list = S.secBusy
-    ? '<div class="att-sub" style="padding:18px;text-align:center">بجيب البيانات...</div>'
-    : (rows.length ? rows.map(function (r) {
-        const name = r.cells[1] || r.cells[0] || '(بدون اسم)';
-        const sub = [r.cells[2], r.cells[3], r.cells[4]].filter(function (x) { return x && String(x).trim(); }).join(' · ');
-        return '<div class="rw-row"><div style="min-width:0"><div style="font-weight:700">' + esc(name) + '</div><div class="s">' + esc(sub) + '</div></div>'
-          + '<div class="rw-acts"><button onclick="editRow(' + r.i + ')">تعديل</button><button class="del" onclick="delRow(' + r.i + ')">حذف</button></div></div>';
-      }).join('') : '<div class="att-sub" style="padding:18px;text-align:center">مفيش صفوف في القسم ده</div>');
-  const addBtn = sec.id === 'users' ? '<button class="att-chip" style="border:none" onclick="addUserSheet()">+ إضافة حساب</button>' : '';
-  const inner = consoleHead('backToConsole()', sec.t, rows.length + ' صف في ' + (b.name || S.cur))
+
+  const missingTab = !S.secBusy && (!S.head || !S.head.length);
+  let list;
+  if (S.secBusy) list = '<div class="att-sub" style="padding:18px;text-align:center">بجيب البيانات...</div>';
+  else if (missingTab) list = '<div class="att-sub" style="padding:18px;text-align:center;line-height:1.8">القسم ده لسه مش متاح في «' + esc(b.name || S.cur) + '»<br>مفيش شيت «' + esc(tabName(sec.tab)) + '» في ملف الفرع. أول ما يتعمل، الصفوف هتظهر هنا وتقدر تعدّل وتحذف.</div>';
+  else if (!rows.length) list = '<div class="att-sub" style="padding:18px;text-align:center;line-height:1.8">' + (sec.mode === 'absent' ? 'مفيش حضور مسجل لسه في الفرع ده، فمفيش غايبين نعرضهم.' : 'مفيش صفوف في القسم ده لسه') + '</div>';
+  else list = rows.map(function (r) {
+    const name = r.cells[1] || r.cells[0] || '(بدون اسم)';
+    const sub = [r.cells[2], r.cells[3], r.cells[4]].filter(function (x) { return x && String(x).trim(); }).join(' · ');
+    return '<div class="rw-row"><div style="min-width:0"><div style="font-weight:700">' + esc(name) + '</div><div class="s">' + esc(sub) + '</div></div>'
+      + '<div class="rw-acts"><button onclick="editRow(' + r.i + ')">تعديل</button><button class="del" onclick="delRow(' + r.i + ')">حذف</button></div></div>';
+  }).join('');
+
+  const sub = sec.mode === 'absent' && S.lastDay ? ('غايبين يوم ' + S.lastDay + ' · ' + rows.length + ' طفل') : (rows.length + ' صف في ' + (b.name || S.cur));
+  const inner = consoleHead('backToConsole()', sec.t, sub)
     + '<div class="att-card" style="padding:6px 12px">' + list + '</div>';
-  shell(inner, b.name || 'قسم', sec.t, addBtn + '<button class="att-chip" style="border:none" onclick="backToConsole()">رجوع</button>');
+  shell(inner, b.name || 'قسم', sec.t, '<button class="att-chip" style="border:none" onclick="backToConsole()">رجوع</button>');
 }
 
 function editRow(rowIdx) {
