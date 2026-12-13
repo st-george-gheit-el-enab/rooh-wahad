@@ -112,6 +112,63 @@ window.attEnter=function(){try{sessionStorage.setItem('att.entered','1')}catch(e
 var t=/noauto/.test(location.search)?0:setTimeout(function(){if(window.attEnter)attEnter()},5000);var o=window.attEnter;window.attEnter=function(){clearTimeout(t);if(l){l.className+=' out'}setTimeout(function(){o()},l?380:0);return false}})();</script>
 <script>if(/\bshowland\b/.test(document.documentElement.className)){document.querySelectorAll('#landing img[data-src]').forEach(function(i){i.src=i.getAttribute('data-src')})}</script>
 <div id="root"></div>
+<script>
+/* روح واحد — branch routing (demo). Keeps bundle.js untouched: any call to the
+   production endpoint is re-pointed to the branch backend with ?b=<slug>. */
+(function () {
+  var PROD = 'https://script.google.com/macros/s/AKfycbxiPjqDlsTdwTmmU8UQP3mSa5WGElBaYnbty4dyhbG1vuBEOASss4jDpmSZRsp6iA0yHg/exec';
+  var BRANCH_API = 'https://script.google.com/macros/s/AKfycbzepds4vDy5nl6AvCIhDmPZtQxtlztLlJEOhJWVOdk3MZ-tHLSSUzD3ZGxGP1KUFOxj/exec';
+  var BRANCHES = [
+    { slug: 'mar-girgis', name: 'مارجرجس غيط العنب (تجريبي)' },
+    { slug: 'mar-mina', name: 'مارمينا العجوزة (تجريبي)' },
+    { slug: 'angel-mikhail', name: 'الملاك ميخائيل سموحة (تجريبي)' }
+  ];
+  var m = /[?&]b=([a-z0-9_-]+)/i.exec(location.search);
+  var slug = m ? m[1].toLowerCase() : (localStorage.getItem('rw.branch') || '');
+  if (slug) localStorage.setItem('rw.branch', slug);
+  window.RW_BRANCH = slug;
+
+  var of = window.fetch;
+  window.fetch = function (input, init) {
+    try {
+      var url = (typeof input === 'string') ? input : ((input && input.url) || '');
+      if (url.indexOf(PROD) === 0 && init && typeof init.body === 'string') {
+        if (!window.RW_BRANCH) return Promise.resolve(new Response(JSON.stringify({ ok: false, error: 'no_branch' }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+        var o = JSON.parse(init.body);
+        o.branch = window.RW_BRANCH;
+        var init2 = {}; for (var k in init) init2[k] = init[k];
+        init2.body = JSON.stringify(o);
+        return of.call(this, BRANCH_API, init2);
+      }
+    } catch (e) {}
+    return of.apply(this, arguments);
+  };
+
+  if (!slug) {
+    document.addEventListener('DOMContentLoaded', function () {
+      var d = document.createElement('div');
+      d.setAttribute('dir', 'rtl');
+      d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#FFF8EC;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;font-family:system-ui,Tahoma,sans-serif';
+      var t = document.createElement('div');
+      t.textContent = 'اختار كنيستك';
+      t.style.cssText = 'font-size:20px;font-weight:800;color:#1F3A5F;margin-bottom:6px';
+      d.appendChild(t);
+      BRANCHES.forEach(function (b) {
+        var btn = document.createElement('button');
+        btn.textContent = b.name;
+        btn.style.cssText = 'width:100%;max-width:360px;background:#fff;border:1.5px solid #EFE6D4;border-radius:16px;padding:16px;font-size:16px;font-weight:700;color:#1F3A5F;cursor:pointer';
+        btn.onclick = function () { localStorage.setItem('rw.branch', b.slug); location.replace('?b=' + b.slug); };
+        d.appendChild(btn);
+      });
+      var n = document.createElement('div');
+      n.textContent = 'نسخة تجريبية — بيانات وهمية';
+      n.style.cssText = 'font-size:12px;color:#6B7280;margin-top:10px';
+      d.appendChild(n);
+      document.body.appendChild(d);
+    });
+  }
+})();
+</script>
 <script src="bundle.js?v=r556"></script>
 <script>
 if ('serviceWorker' in navigator) {
