@@ -1,7 +1,7 @@
 name: brand-assets
 
-# Temporary: rebuilds the real image and bundle files in the repo from base64
-# copies. Deleted once the files are in place.
+# Cleanup: the images and bundles are in place, so this removes the base64
+# payloads and itself, then commits that removal.
 on:
   push:
     paths:
@@ -12,31 +12,18 @@ permissions:
   contents: write
 
 jobs:
-  decode:
+  cleanup:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: decode payloads
+      - name: remove payloads and this workflow
         run: |
           set -e
-          shopt -s nullglob
-          for f in brand-b64/parts/assets.part*; do :; done
-          if ls brand-b64/parts/assets.part* >/dev/null 2>&1; then
-            cat brand-b64/parts/assets.part* | base64 -d > /tmp/assets.tar.gz
-            tar xzf /tmp/assets.tar.gz -C .
-            echo "assets extracted"
-          fi
-          if ls brand-b64/bundle/assets.part* >/dev/null 2>&1; then
-            cat brand-b64/bundle/assets.part* | base64 -d > /tmp/bundle.tar.gz
-            tar xzf /tmp/bundle.tar.gz -C .
-            echo "bundle extracted"
-          fi
-          ls -la bundle.js bundle.css test/bundle.js test/bundle.css
-      - name: commit
-        run: |
+          git rm -r --ignore-unmatch brand-b64
+          git rm --ignore-unmatch .github/workflows/brand-assets.yml
           git config user.name "brand-assets"
           git config user.email "brand-assets@users.noreply.github.com"
           git add -A
-          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
-          git commit -m "brand assets: rebuild files from base64"
+          if git diff --cached --quiet; then echo "nothing to remove"; exit 0; fi
+          git commit -m "brand assets: remove the base64 payloads and the temporary workflow"
           git push
