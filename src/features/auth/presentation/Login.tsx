@@ -35,10 +35,8 @@ export function Login({ lang, onPick, onLiveLogin, dark, setDark, setLang }: { l
     if (forgot) return <ForgotPassword lang={lang} onBack={done => { setForgot(false); if (done) setResetOk(true); }} />;
     return <div className="att-shell" style={{ justifyContent: 'center', minHeight: 520 }}>
         <div className="att-topbar"><span className="att-chip" style={{ border: 'none', background: 'var(--chip)' }}>{t(live ? 'live' : 'demo', lang)}</span><ModeButtons dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></div>
-        <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center', marginTop: 12 }}>
-            <img src={brandLogo(dark)} alt="" style={{ width: 'min(76vw, 300px)', height: 'auto', display: 'block' }} />
-            <Txt className="att-title" s={26}>{t('appTitle', lang)}</Txt>
-            <div className="att-sub">{t('appSub', lang)}</div>
+        <div style={{ textAlign: 'center', marginTop: 12, marginBottom: 2 }}>
+            <img src={brandLogo(dark)} alt="" style={{ width: 'min(76vw, 300px)', height: 'auto', display: 'block', margin: '0 auto' }} />
         </div>
         <div className="att-card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {!live && <div className="att-login-roles">
