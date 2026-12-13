@@ -1,7 +1,7 @@
 name: brand-assets
 
-# Temporary: turns the base64 copies of the brand images into the real PNG/ICO
-# files in the repo. Deleted once the images are in place.
+# Temporary: rebuilds the real PNG/ICO files in the repo from base64 copies.
+# Deleted once the images are in place.
 on:
   push:
     paths:
@@ -19,20 +19,22 @@ jobs:
       - name: decode images
         run: |
           set -e
-          shopt -s nullglob
-          for f in brand-b64/*.tar.b64; do
-            base64 -d "$f" > /tmp/assets.tar.gz
-            tar xzf /tmp/assets.tar.gz -C .
-            echo "extracted $f"
+          mkdir -p /tmp/u
+          cat brand-b64/parts/assets.part* | base64 -d > /tmp/assets.tar.gz
+          tar xzf /tmp/assets.tar.gz -C /tmp/u
+          put() { mkdir -p "$(dirname "$2")"; cp "/tmp/u/$1" "$2"; echo "$2 ($(wc -c < "$2") bytes)"; }
+          for d in . test test/dashboard; do
+            put icon-512.png "$d/icon-512.png"
+            put icon-192.png "$d/icon-192.png"
+            put maskable-512.png "$d/maskable-512.png"
+            put apple-touch-icon.png "$d/apple-touch-icon.png"
+            put favicon-32.png "$d/favicon-32.png"
+            put favicon-16.png "$d/favicon-16.png"
+            put favicon.ico "$d/favicon.ico"
           done
-          for f in brand-b64/*.b64; do
-            case "$f" in *.tar.b64) continue;; esac
-            base=$(basename "$f" .b64)
-            target=$(echo "$base" | sed 's|__|/|g')
-            mkdir -p "$(dirname "$target")"
-            base64 -d "$f" > "$target"
-            echo "wrote $target ($(wc -c < "$target") bytes)"
-          done
+          put logo-rooh-wahad.png landing-img/logo-rooh-wahad.png
+          put logo-rooh-wahad.png test/landing-img/logo-rooh-wahad.png
+          put cross-badge.png test/dashboard/cross-badge.png
       - name: commit
         run: |
           git config user.name "brand-assets"
