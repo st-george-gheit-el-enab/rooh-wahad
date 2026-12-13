@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF8EC">
+<title>روح واحد — لوحة الفروع</title>
+<link rel="stylesheet" href="../bundle.css">
+<style>
+@font-face{font-family:'KufiNum';src:url('../kufi-700.woff2') format('woff2');font-weight:700;font-display:block}
+html,body{margin:0;padding:0;background:#FFF8EC}
+body{font-family:'Segoe UI',Tahoma,'Noto Sans Arabic',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.att-app{margin:0;padding:18px 16px 28px;min-height:100vh;box-sizing:border-box}
+@media(min-width:768px){.att-app{padding:26px 28px 36px}}
+.mk-mark{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:#F28C28;background:linear-gradient(135deg,#1e3a5f,#0b1a3a);flex:0 0 auto}
+.mk-mark img{width:100%;height:100%;object-fit:cover;border-radius:12px;border:2px solid var(--orange);box-sizing:border-box}
+.mk-mark.sm{width:42px;height:42px;border-radius:13px;font-size:16px}
+.mk-grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:768px){.mk-grid{grid-template-columns:1fr 1fr}}
+.mk-bell{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;width:38px;height:38px;display:flex;align-items:center;justify-content:center;color:var(--title)}
+.counts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.counts div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:7px 4px;text-align:center}
+.counts b{display:block;font-size:15px;color:var(--title);font-weight:800}
+.counts span{display:block;font-size:10.5px;color:var(--muted);margin-top:2px}
+.sheetwrap{position:fixed;inset:0;background:#0b1a3a66;display:flex;align-items:flex-end;justify-content:center;z-index:9000;padding:0}
+@media(min-width:768px){.sheetwrap{align-items:center;padding:20px}}
+.sheetwrap .att-sheet{max-width:520px;border-radius:22px 22px 0 0}
+@media(min-width:768px){.sheetwrap .att-sheet{border-radius:22px}}
+.hidden{display:none!important}
+.row-between{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mk-line{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;padding:9px 0;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* روح واحد — owner dashboard. Same design system as the churches app (bundle.css). */
+const API = 'https://script.google.com/macros/s/AKfycbyddJMDyCcauuq5TogWPcF8TznvAcz_K7eL7uW7-TNtcvp4BgaCEg0MAGc-2H9-k3e5/exec';
+const APP_BASE = 'https://st-george-gheit-el-enab.github.io/kids-attendance/test/index.html';
+const LS = { get(k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+const S = { token: LS.get('rw.token', ''), email: LS.get('rw.email', ''), dark: LS.get('rw.dark', '') === '1', list: [], busy: false, sheet: null, msg: null, otpSent: false };
+
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const n = v => (v == null ? '0' : String(v));
+
+async function api(action, payload = {}) {
+  const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action }, payload)) });
+  if (!res.ok) throw new Error('http_' + res.status);
+  return res.json();
+}
+
+const I = {
+  church: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v3M10.5 3.5h3M5 21v-8l7-5.5L19 13v8M3 21h18"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/></svg>',
+  moon: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+  sun: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#F2C84B" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  plus: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  search: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>',
+  dots: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+  check: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+};
+
+function head(title, sub, right = '') {
+  return `<div class="att-apptop">
+    <div style="display:flex;align-items:center;gap:10px;min-width:0">
+      <div class="mk-mark sm">${I.church}</div>
+      <div style="min-width:0">
+        <div class="att-title" style="font-size:15px;line-height:1.3">${esc(title)}</div>
+        <div class="att-sub" style="font-size:11px">${esc(sub)}</div>
+      </div>
+    </div>
+    <div class="att-topbar att-topbar-actions" style="margin-top:10px"><div style="display:flex;align-items:center;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+      <button class="att-chip" style="border:none" onclick="toggleDark()">${S.dark ? I.sun : I.moon}</button>
+      ${right}
+    </div></div>
+  </div>`;
+}
+
+function shell(inner, title, sub, right) {
+  const cls = S.dark ? 'att-app att-dark' : 'att-app';
+  document.body.style.background = S.dark ? '#1D2B47' : '#FFF8EC';
+  document.getElementById('app').innerHTML = `<div class="${cls}">${head(title, sub, right)}<div class="att-shell" style="display:flex;flex-direction:column;gap:12px">${inner}</div></div>`;
+}
+
+function toast(msg, kind) {
+  S.msg = { msg, kind };
+  const el = document.createElement('div');
+  el.className = 'att-toast-layer' + (kind === 'err' ? ' att-toast-layer-err' : '');
+  el.innerHTML = `<div class="att-toast att-toast-${kind === 'err' ? 'err' : 'ok'}"><span class="att-toast-ic">${I.check}</span><span class="att-toast-tx">${esc(msg)}</span></div>`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), kind === 'err' ? 4200 : 2400);
+}
+
+function toggleDark() { S.dark = !S.dark; LS.set('rw.dark', S.dark ? '1' : '0'); render(); }
+
+function renderLogin() {
+  const sent = !!S.otpSent;
+  shell(`<div class="att-card" style="display:flex;flex-direction:column;gap:12px">
+    <div class="att-title" style="font-size:20px">لوحة المالك</div>
+    <div class="att-sub">دخول بإيميلك ${esc(S.email || 'beshoy.atwan@gmail.com')} — بنبعت كود على الإيميل، مفيش باسورد.</div>
+    ${sent ? `<div class="att-field"><label>الكود اللي في الإيميل (٦ أرقام)</label><input id="code" dir="ltr" inputmode="numeric" maxlength="6" placeholder="------" style="text-align:center;font-size:22px;letter-spacing:8px"></div>
+      <button class="att-btn att-btn-orange" onclick="doVerify()">دخول</button>
+      <button class="att-btn att-btn-ghost" onclick="doAsk()">ابعت كود تاني</button>`
+      : `<button class="att-btn att-btn-orange" onclick="doAsk()">ابعتلي كود على إيميلي</button>`}
+  </div>`, 'روح واحد', 'لوحة الفروع');
+}
+
+async function doAsk() {
+  if (S.busy) return;
+  S.busy = true;
+  try {
+    const r = await api('ownerOtpAsk', {});
+    S.busy = false;
+    if (!r.ok) return toast(r.error === 'too_soon' ? 'استنى شوية قبل ما تطلب كود تاني' : 'مقدرتش أبعت الكود', 'err');
+    S.otpSent = true; render();
+    toast('بعتنالك كود على ' + (r.sent_to || 'إيميلك'));
+  } catch (e) { S.busy = false; toast('مفيش اتصال بالسيرفر', 'err'); }
+}
+
+async function doVerify() {
+  const code = (document.getElementById('code').value || '').replace(/[^0-9]/g, '');
+  if (code.length !== 6) return toast('الكود ٦ أرقام', 'err');
+  if (S.busy) return;
+  S.busy = true;
+  try {
+    const r = await api('ownerOtpVerify', { code });
+    S.busy = false;
+    if (!r.ok) return toast(r.error === 'code_expired' ? 'الكود خلص، اطلب كود جديد' : (r.error === 'too_many' ? 'محاولات كتير، اطلب كود جديد' : 'الكود غلط'), 'err');
+    S.token = r.token; S.email = r.email; S.otpSent = false;
+    LS.set('rw.token', r.token); LS.set('rw.email', r.email);
+    await load();
+  } catch (e) { S.busy = false; toast('مفيش اتصال بالسيرفر', 'err'); }
+}
+
+function card(b) {
+  const c = b.counts || {};
+  const state = b.state === 'paused' ? '<span class="att-mini">متوقف</span>' : '<span class="att-mini att-mini-green">نشط</span>';
+  const mark = b.image ? `<div class="mk-mark"><img src="${esc(b.image)}" alt=""></div>` : `<div class="mk-mark">${esc((b.name || '?').trim().charAt(0))}</div>`;
+  return `<div class="att-card" style="display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;gap:10px;align-items:center">
+      ${mark}
+      <div style="flex:1;min-width:0">
+        <div class="att-tile-t" style="font-size:15px">${esc(b.name)}</div>
+        <div class="att-sub" style="font-size:11.5px;margin-top:2px">${esc(b.gov || '')}${b.gov ? ' · ' : ''}${esc(b.slug)}</div>
+      </div>
+      ${state}
+    </div>
+    <div class="counts">
+      <div><b>${n(c.kids)}</b><span>طفل</span></div>
+      <div><b>${n(c.families)}</b><span>أسرة</span></div>
+      <div><b>${n(c.servants)}</b><span>خادم</span></div>
+      <div><b>${n(c.leaders)}</b><span>أمين خدمة</span></div>
+      <div><b>${n(c.admins)}</b><span>أدمن</span></div>
+      <div><b>${n(c.guardians)}</b><span>ولي أمر</span></div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="att-btn att-btn-navy" style="flex:1;padding:11px;font-size:14px" onclick="openBranch('${esc(b.slug)}')">افتح</button>
+      <button class="att-btn att-btn-ghost" style="width:46px;padding:11px" onclick="menu('${esc(b.slug)}')">${I.dots}</button>
+    </div>
+  </div>`;
+}
+
+function render() {
+  if (!S.token) return renderLogin();
+  const tot = S.list.reduce((a, b) => { const c = b.counts || {}; return { k: a.k + (c.kids || 0), f: a.f + (c.families || 0), s: a.s + (c.servants || 0) }; }, { k: 0, f: 0, s: 0 });
+  const inner = `<div><div class="att-title" style="font-size:20px">الفروع</div><div class="att-sub">كل الكنائس من مكان واحد</div></div>
+    <div class="att-stats3">
+      <div class="att-stat"><div class="att-stat-v">${S.list.length}</div><div class="att-stat-l">فروع</div></div>
+      <div class="att-stat"><div class="att-stat-v">${tot.k}</div><div class="att-stat-l">طفل</div></div>
+      <div class="att-stat"><div class="att-stat-v">${tot.s}</div><div class="att-stat-l">خادم</div></div>
+    </div>
+    <button class="att-btn att-btn-orange" style="gap:8px" onclick="addSheet()">${I.plus} إضافة فرع</button>
+    <div class="adm-search"><span class="adm-search-ic">${I.search}</span><input id="q" placeholder="دوّر على فرع..." oninput="filterList()"></div>
+    <div id="list" class="mk-grid">${S.list.map(card).join('')}</div>
+    ${S.list.length ? '' : '<div class="att-empty"><div class="att-empty-ic">' + I.church + '</div><div>مفيش فروع لسه</div></div>'}`;
+  shell(inner, 'روح واحد', 'لوحة الفروع · ' + (S.email || ''),
+    `<button class="att-chip" style="border:none" onclick="logout()">خروج</button>`);
+}
+
+function filterList() {
+  const q = (document.getElementById('q').value || '').trim();
+  const list = S.list.filter(b => !q || (b.name || '').includes(q) || (b.slug || '').includes(q) || (b.gov || '').includes(q));
+  document.getElementById('list').innerHTML = list.map(card).join('') || '<div class="att-sub" style="padding:12px;text-align:center">مفيش نتايج</div>';
+}
+
+async function load() {
+  try {
+    const r = await api('branchesList', { token: S.token, fresh: 1 });
+    if (!r.ok) { if (r.error === 'not_owner') { logout(); return; } return toast('مقدرتش أجيب الفروع', 'err'); }
+    S.list = r.branches || []; render();
+  } catch (e) { toast('مفيش اتصال بالسيرفر', 'err'); }
+}
+
+function logout() { LS.del('rw.token'); S.token = ''; S.list = []; render(); }
+
+function openSheet(html) {
+  closeSheet();
+  const d = document.createElement('div');
+  d.className = 'sheetwrap'; d.id = 'sheet';
+  d.innerHTML = `<div class="att-sheet">${html}</div>`;
+  d.addEventListener('click', e => { if (e.target === d) closeSheet(); });
+  document.body.appendChild(d);
+}
+function closeSheet() { const d = document.getElementById('sheet'); if (d) d.remove(); }
+
+async function openBranch(slug) {
+  try {
+    const r = await api('ownerEnter', { token: S.token, slug });
+    if (!r.ok) return toast('مش قادر أفتح الفرع', 'err');
+    const url = APP_BASE + '?b=' + encodeURIComponent(slug) + '&t=' + encodeURIComponent(r.token);
+    window.open(url, '_blank');
+  } catch (e) { toast('مفيش اتصال', 'err'); }
+}
+
+async function menu(slug) {
+  const b = S.list.find(x => x.slug === slug);
+  if (!b) return;
+  openSheet(`<div class="row-between"><div class="att-title" style="font-size:17px">${esc(b.name)}</div><button class="att-iconbtn" onclick="closeSheet()">×</button></div>
+    <button class="att-btn att-btn-navy" onclick="editSheet('${esc(slug)}')">تعديل بيانات الفرع</button>
+    <button class="att-btn att-btn-ghost" onclick="admins('${esc(slug)}')">إدارة الأدمنز</button>
+    <button class="att-btn att-btn-ghost" onclick="copyLink('${esc(slug)}')">نسخ لينك الفرع</button>
+    <button class="att-btn att-btn-ghost" onclick="toggleState('${esc(slug)}')">${b.state === 'paused' ? 'تشغيل الفرع' : 'إيقاف الفرع'}</button>
+    <button class="att-btn att-btn-ghost" style="color:var(--red)" onclick="delBranch('${esc(slug)}')">حذف الفرع</button>`);
+}
+
+function editSheet(slug) {
+  const b = S.list.find(x => x.slug === slug) || {};
+  openSheet(`<div class="row-between"><div class="att-title" style="font-size:17px">تعديل الفرع</div><button class="att-iconbtn" onclick="closeSheet()">×</button></div>
+    <div class="att-field"><label>اسم الكنيسة بالعربي</label><input id="f-name" value="${esc(b.name)}"></div>
+    <div class="att-field"><label>الاسم بالإنجليزي</label><input id="f-en" dir="ltr" value="${esc(b.nameEn)}"></div>
+    <div class="att-field"><label>المحافظة</label><input id="f-gov" value="${esc(b.gov)}"></div>
+    <button class="att-btn att-btn-orange" onclick="saveBranch('${esc(slug)}')">حفظ</button>
+    <button class="att-btn att-btn-navy att-cancel" onclick="closeSheet()">إلغاء</button>`);
+}
+
+async function saveBranch(slug) {
+  const name = document.getElementById('f-name').value.trim();
+  const nameEn = document.getElementById('f-en').value.trim();
+  const gov = document.getElementById('f-gov').value.trim();
+  if (!name) return toast('اكتب اسم الكنيسة', 'err');
+  const r = await api('branchSave', { token: S.token, slug, name, nameEn, gov });
+  if (!r.ok) return toast('مقدرتش أحفظ', 'err');
+  closeSheet(); toast('اتحفظ'); load();
+}
+
+async function admins(slug) {
+  const r = await api('branchAdmins', { token: S.token, slug });
+  if (!r.ok) return toast('مقدرتش أجيب الأدمنز', 'err');
+  const rows = (r.admins || []).map(a => `<div class="mk-line"><div style="min-width:0"><b style="font-size:13px">${esc(a.name || a.username)}</b><div class="att-sub" style="font-size:11px;direction:ltr;text-align:start">${esc(a.username)}</div></div>
+    <div style="display:flex;gap:6px;align-items:center">${a.primary ? '<span class="att-perm">الأساسي</span>' : `<button class="att-mini" onclick="resetPw('${esc(slug)}','${esc(a.username)}')">باسورد جديد</button>`}</div></div>`).join('');
+  openSheet(`<div class="row-between"><div class="att-title" style="font-size:17px">أدمنز الفرع</div><button class="att-iconbtn" onclick="closeSheet()">×</button></div>
+    ${rows || '<div class="att-sub">مفيش أدمنز</div>'}
+    <div class="att-sub" style="font-size:12px">الأدمن الأساسي (المالك) مينفعش يتمسح أو يتعدل من أي حد.</div>
+    <button class="att-btn att-btn-ghost" onclick="menu('${esc(slug)}')">رجوع</button>`);
+}
+
+async function resetPw(slug, username) {
+  const r = await api('branchAdminReset', { token: S.token, slug, username });
+  if (!r.ok) return toast(r.error === 'owner_protected' ? 'ده الأدمن الأساسي، مينفعش' : 'مقدرتش أغير الباسورد', 'err');
+  openSheet(`<div class="row-between"><div class="att-title" style="font-size:17px">باسورد جديد</div><button class="att-iconbtn" onclick="closeSheet()">×</button></div>
+    <div class="att-sub">${esc(username)}</div>
+    <div class="att-card" style="text-align:center"><div class="att-stat-v" style="font-size:20px;direction:ltr">${esc(r.password)}</div></div>
+    <div class="att-sub" style="font-size:12px">هيتطلب تغييره أول دخول.</div>
+    <button class="att-btn att-btn-navy" onclick="closeSheet()">قفل</button>`);
+}
+
+async function toggleState(slug) {
+  const b = S.list.find(x => x.slug === slug);
+  const next = b.state === 'paused' ? 'active' : 'paused';
+  const r = await api('branchSetState', { token: S.token, slug, state: next });
+  if (!r.ok) return toast('مقدرتش أغيّر الحالة', 'err');
+  closeSheet(); toast(next === 'paused' ? 'الفرع اتوقف' : 'الفرع اتشغّل'); load();
+}
+
+function copyLink(slug) {
+  const url = APP_BASE + '?b=' + encodeURIComponent(slug);
+  try { navigator.clipboard.writeText(url); toast('اتنسخ'); } catch (e) { openSheet(`<div class="att-card" style="direction:ltr;font-size:13px">${esc(url)}</div><button class="att-btn att-btn-navy" onclick="closeSheet()">قفل</button>`); }
+}
+
+async function delBranch(slug) {
+  const b = S.list.find(x => x.slug === slug) || {};
+  openSheet(`<div class="att-title" style="font-size:17px">حذف ${esc(b.name)}؟</div>
+    <div class="att-sub">كل بيانات الفرع (${n((b.counts || {}).kids)} طفل، ${n((b.counts || {}).families)} أسرة) هتتشال، والشيت بتاعه هيروح سلة المهملات في درايف. مش هينفع ترجع من هنا.</div>
+    <button class="att-btn att-btn-ghost" style="color:var(--red)" onclick="confirmDel('${esc(slug)}')">أيوه، احذف الفرع</button>
+    <button class="att-btn att-btn-navy att-cancel" onclick="closeSheet()">إلغاء</button>`);
+}
+async function confirmDel(slug) {
+  const r = await api('branchDelete', { token: S.token, slug });
+  if (!r.ok) return toast(r.error === 'last_branch' ? 'مينفعش تمسح آخر فرع' : 'مقدرتش أحذف', 'err');
+  closeSheet(); toast('الفرع اتحذف'); load();
+}
+
+function addSheet() {
+  openSheet(`<div class="row-between"><div class="att-title" style="font-size:17px">إضافة فرع</div><button class="att-iconbtn" onclick="closeSheet()">×</button></div>
+    <div class="att-field"><label>اسم الكنيسة بالعربي</label><input id="n-name" placeholder="مثال: مارجرجس غيط العنب"></div>
+    <div class="att-field"><label>الاسم بالإنجليزي</label><input id="n-en" dir="ltr" placeholder="St George"></div>
+    <div class="att-field"><label>المحافظة</label><input id="n-gov" placeholder="الإسكندرية"></div>
+    <div class="att-field"><label>اسم المسؤول</label><input id="n-an" placeholder="مينا جرجس"></div>
+    <div class="att-field"><label>إيميل المسؤول</label><input id="n-ae" dir="ltr" placeholder="name@gmail.com"></div>
+    <div class="att-field"><label>موبايل المسؤول</label><input id="n-ap" dir="ltr" placeholder="01000000000"></div>
+    <button class="att-btn att-btn-orange" onclick="createBranch()">إنشاء الفرع</button>
+    <button class="att-btn att-btn-navy att-cancel" onclick="closeSheet()">إلغاء</button>`);
+}
+function slugify(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 28); }
+async function createBranch() {
+  const name = document.getElementById('n-name').value.trim();
+  const nameEn = document.getElementById('n-en').value.trim();
+  const gov = document.getElementById('n-gov').value.trim();
+  const adminName = document.getElementById('n-an').value.trim();
+  const adminEmail = document.getElementById('n-ae').value.trim();
+  const adminPhone = document.getElementById('n-ap').value.trim();
+  if (!name) return toast('اكتب اسم الكنيسة', 'err');
+  if (!adminEmail) return toast('اكتب إيميل المسؤول', 'err');
+  const slug = slugify(nameEn) || 'branch-' + Date.now().toString(36);
+  const r = await api('branchAdd', { token: S.token, slug, name, nameEn, gov, adminName, adminEmail, adminPhone });
+  if (!r.ok) return toast(r.error === 'slug_taken' ? 'اللينك ده مستخدم' : 'مقدرتش أعمل الفرع', 'err');
+  closeSheet(); toast('الفرع اتعمل'); load();
+}
+
+if (S.token) { load(); } else { render(); }
+
+// workaround: sandboxed hosts (Apps Script HtmlService) block inline handlers and eval -> parse and bind real listeners
+function _rwParse(c) {
+  const m = String(c || '').match(/^\s*([A-Za-z_$][\w$]*)\s*\(([\s\S]*)\)\s*;?\s*$/);
+  if (!m) return null;
+  const fn = window[m[1]];
+  if (typeof fn !== 'function') return null;
+  const raw = m[2].trim();
+  const args = raw ? raw.split(',').map(s => {
+    s = s.trim();
+    if ((s.charAt(0) === "'" && s.charAt(s.length - 1) === "'") || (s.charAt(0) === '"' && s.charAt(s.length - 1) === '"')) return s.slice(1, -1);
+    if (s === 'true') return true;
+    if (s === 'false') return false;
+    if (/^-?[0-9.]+$/.test(s)) return Number(s);
+    return s;
+  }) : [];
+  return function (ev) { return fn.apply(null, args.concat(ev && ev.target ? [] : [])); };
+}
+function _rwFix(root) {
+  (root || document).querySelectorAll('[onclick],[oninput]').forEach(el => {
+    const c = el.getAttribute('onclick');
+    if (c) { const h = _rwParse(c); el.removeAttribute('onclick'); if (h) el.addEventListener('click', h); }
+    const i2 = el.getAttribute('oninput');
+    if (i2) { const h2 = _rwParse(i2); el.removeAttribute('oninput'); if (h2) el.addEventListener('input', h2); }
+  });
+}
+try { new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(nd => { if (nd.nodeType === 1) _rwFix(nd); }))).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
+if (document.readyState !== 'loading') _rwFix(document); else document.addEventListener('DOMContentLoaded', () => _rwFix(document));
+
+</script>
+</body>
+</html>
