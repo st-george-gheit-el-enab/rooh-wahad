@@ -519,8 +519,9 @@ function renderSec() {
   else if (missingTab) list = '<div class="att-sub" style="padding:18px;text-align:center;line-height:1.8">القسم ده لسه مش متاح في «' + esc(b.name || S.cur) + '»<br>مفيش شيت «' + esc(tabName(sec.tab)) + '» في ملف الفرع. أول ما يتعمل، الصفوف هتظهر هنا وتقدر تعدّل وتحذف.</div>';
   else if (!rows.length) list = '<div class="att-sub" style="padding:18px;text-align:center;line-height:1.8">' + (sec.mode === 'absent' ? 'مفيش حضور مسجل لسه في الفرع ده، فمفيش غايبين نعرضهم.' : 'مفيش صفوف في القسم ده لسه') + '</div>';
   else list = rows.map(function (r) {
-    const name = r.cells[1] || r.cells[0] || '(بدون اسم)';
-    const sub = [r.cells[2], r.cells[3], r.cells[4]].filter(function (x) { return x && String(x).trim(); }).join(' · ');
+    const isAtt = sec.tab === 'att';
+    const name = (isAtt ? (r.cells[2] || r.cells[1]) : (r.cells[1] || r.cells[0])) || '(بدون اسم)';
+    const sub = (isAtt ? [r.cells[1], r.cells[3], r.cells[4]] : [r.cells[2], r.cells[3], r.cells[4]]).filter(function (x) { return x && String(x).trim(); }).join(' · ');
     return '<div class="rw-row"><div style="min-width:0"><div style="font-weight:700">' + esc(name) + '</div><div class="s">' + esc(sub) + '</div></div>'
       + '<div class="rw-acts"><button onclick="editRow(' + r.i + ')">تعديل</button><button class="del" onclick="delRow(' + r.i + ')">حذف</button></div></div>';
   }).join('');
@@ -531,14 +532,22 @@ function renderSec() {
   shell(inner, b.name || 'قسم', sec.t, '<button class="att-chip" style="border:none" onclick="backToConsole()">رجوع</button>');
 }
 
+function rowCols() {
+  const sec = SECTIONS.find(function (x) { return x.id === S.sec; }) || {};
+  if (sec.tab === 'att') return { nameCol: 3, extraCol: 5, extraLabel: 'الحضور (حاضر أو غائب)' };
+  if (sec.tab === 'msgs') return { nameCol: 4, extraCol: 5, extraLabel: 'العنوان' };
+  return { nameCol: 2, extraCol: 4, extraLabel: 'الإيميل / الموبايل' };
+}
+
 function editRow(rowIdx) {
   const r = S.rows.find(function (x) { return x.i === rowIdx; });
   if (!r) return;
-  const name = r.cells[1] || '';
-  const extra = r.cells[3] || '';
+  const cm = rowCols();
+  const name = r.cells[cm.nameCol - 1] || '';
+  const extra = r.cells[cm.extraCol - 1] || '';
   openSheet('<div class="row-between"><div class="att-title" style="font-size:17px">تعديل</div><button class="rw-x" onclick="closeSheet()">×</button></div>'
     + '<div class="att-field"><label>الاسم</label><input id="rw-n" value="' + esc(name) + '"></div>'
-    + '<div class="att-field"><label>الإيميل / الموبايل</label><input id="rw-e" dir="ltr" value="' + esc(extra) + '"></div>'
+    + '<div class="att-field"><label>' + esc(cm.extraLabel) + '</label><input id="rw-e" dir="ltr" value="' + esc(extra) + '"></div>'
     + '<button class="att-btn att-btn-orange" id="rw-save" onclick="saveRow(' + rowIdx + ')">حفظ التعديل</button>');
 }
 
@@ -548,9 +557,10 @@ async function saveRow(rowIdx) {
   const extra = document.getElementById('rw-e').value;
   if (btn) { btn.disabled = true; btn.textContent = 'بتحفظ...'; }
   try {
-    let r = await api('branchCellSet', { token: S.token, slug: S.cur, section: (SECTIONS.find(function (x) { return x.id === S.sec; }) || {}).tab, row: rowIdx, col: 2, value: name });
+    const cm = rowCols();
+    let r = await api('branchCellSet', { token: S.token, slug: S.cur, section: (SECTIONS.find(function (x) { return x.id === S.sec; }) || {}).tab, row: rowIdx, col: cm.nameCol, value: name });
     if (!r.ok) throw new Error(r.error);
-    r = await api('branchCellSet', { token: S.token, slug: S.cur, section: (SECTIONS.find(function (x) { return x.id === S.sec; }) || {}).tab, row: rowIdx, col: 4, value: extra });
+    r = await api('branchCellSet', { token: S.token, slug: S.cur, section: (SECTIONS.find(function (x) { return x.id === S.sec; }) || {}).tab, row: rowIdx, col: cm.extraCol, value: extra });
     if (!r.ok) throw new Error(r.error);
     closeSheet(); toast('اتحفظ'); await openSec(S.sec);
   } catch (e) {
@@ -561,7 +571,8 @@ async function saveRow(rowIdx) {
 
 function delRow(rowIdx) {
   const r = S.rows.find(function (x) { return x.i === rowIdx; });
-  const name = r ? (r.cells[1] || r.cells[0] || 'الصف') : 'الصف';
+  const cm2 = rowCols();
+  const name = r ? (r.cells[cm2.nameCol - 1] || r.cells[1] || r.cells[0] || 'الصف') : 'الصف';
   confirmSheet({
     title: 'حذف من الفرع',
     body: 'هيتحذف «' + name + '» من ' + (curBranch().name || S.cur) + ' نهائي، ومش هيرجع. الحضور والبيانات المرتبطة بيه هتفضل زي ما هي.',
