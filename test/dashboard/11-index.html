@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF8EC">
+<title>روح واحد — لوحة الفروع</title>
+<link rel="stylesheet" href="bundle.css">
+<style>
+@font-face{font-family:'KufiNum';src:url('kufi-700.woff2') format('woff2');font-weight:700;font-display:block}
+html,body{margin:0;padding:0;background:#FFF8EC}
+body{font-family:'Segoe UI',Tahoma,'Noto Sans Arabic',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.att-app{margin:0;padding:18px 16px 28px;min-height:100vh;box-sizing:border-box}
+@media(min-width:768px){.att-app{padding:26px 28px 36px}}
+.mk-mark{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:#F28C28;background:linear-gradient(135deg,#1e3a5f,#0b1a3a);flex:0 0 auto}
+.mk-mark img{width:100%;height:100%;object-fit:cover;border-radius:12px;border:2px solid var(--orange);box-sizing:border-box}
+.mk-mark.sm{width:42px;height:42px;border-radius:13px;font-size:16px}
+.mk-grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:768px){.mk-grid{grid-template-columns:1fr 1fr}}
+.mk-bell{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;width:38px;height:38px;display:flex;align-items:center;justify-content:center;color:var(--title)}
+.counts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.counts div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:7px 4px;text-align:center}
+.counts b{display:block;font-size:15px;color:var(--title);font-weight:800}
+.counts span{display:block;font-size:10.5px;color:var(--muted);margin-top:2px}
+.sheetwrap{position:fixed;inset:0;background:#0b1a3a66;display:flex;align-items:flex-end;justify-content:center;z-index:9000;padding:0}
+@media(min-width:768px){.sheetwrap{align-items:center;padding:20px}}
+.sheetwrap .att-sheet{max-width:520px;border-radius:22px 22px 0 0}
+@media(min-width:768px){.sheetwrap .att-sheet{border-radius:22px}}
+.hidden{display:none!important}
+.row-between{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mk-line{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;padding:9px 0;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="app.js"></script>
+</body>
+</html>
