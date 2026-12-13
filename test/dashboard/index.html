@@ -542,35 +542,80 @@ function userErr(r) {
   return 'مقدرتش أضيف الحساب';
 }
 
-function addUserSheet() {
+function addUserSheet(gen, keep) {
+  const g = gen === true;
+  window.__rwGen = g;
+  const vals = keep || {};
+  const cur = function (id, key) {
+    const el = document.getElementById(id);
+    return el ? el.value : (vals[key] || '');
+  };
+  const nm = cur('u-n', 'n'), ph = cur('u-p', 'p'), rl = (document.getElementById('u-r') ? document.getElementById('u-r').value : (vals.r || 'staff'));
+  const chip = function (on) { return 'class="att-chip" style="border:none' + (on ? ';background:var(--orange);color:#fff;font-weight:800' : '') + '"'; };
   openSheet('<div class="row-between"><div class="att-title" style="font-size:17px">إضافة حساب للفرع</div><button class="rw-x" onclick="closeSheet()">×</button></div>'
     + '<div class="att-sub" style="font-size:12.5px;line-height:1.6">الحساب هيتضاف في «' + esc(curBranch().name || S.cur) + '» بس. الإيميل الواحد بيبقى لفرع واحد.</div>'
-    + '<div class="att-field"><label>الاسم</label><input id="u-n" placeholder="مثال: مينا جرجس"></div>'
-    + '<div class="att-field"><label>الإيميل (بيتسجل بيه)</label><input id="u-e" dir="ltr" placeholder="مثال: name@gmail.com"></div>'
-    + '<div class="att-field"><label>الموبايل</label><input id="u-p" dir="ltr" inputmode="tel" placeholder="مثال: 01000000000"></div>'
+    + '<div class="att-field"><label>الاسم</label><input id="u-n" value="' + esc(nm) + '" placeholder="مثال: مينا جرجس"></div>'
+    + '<div class="att-field"><label>الإيميل</label><div style="display:flex;gap:8px;flex-wrap:wrap">'
+    + '<button ' + chip(!g) + ' onclick="addUserSheet(false)">إيميل المسئول</button>'
+    + '<button ' + chip(g) + ' onclick="addUserSheet(true)">إيميل افتراضي</button></div></div>'
+    + (g
+        ? '<div class="att-sub" style="font-size:12px;line-height:1.6">هيتولّد إيميل زي <span dir="ltr">' + esc(String(S.cur).replace(/[^a-z0-9]/g, '')) + '1@rohwahed.app</span>، ويتسجل بيه الحساب. ويقدر يغيّره بعدين من حسابه جوه التطبيق.</div>'
+        : '<div class="att-field"><label>الإيميل اللي بيتسجل بيه</label><input id="u-e" dir="ltr" value="' + esc(vals.e || '') + '" placeholder="مثال: name@gmail.com"></div>')
+    + '<div class="att-field"><label>الموبايل</label><input id="u-p" dir="ltr" inputmode="tel" value="' + esc(ph) + '" placeholder="مثال: 01000000000"></div>'
     + '<div class="att-field"><label>الدور</label><select id="u-r" style="background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;font-family:inherit;font-size:15px;color:var(--title);width:100%;box-sizing:border-box">'
-    + '<option value="admin">أدمن — كل الصلاحيات</option><option value="leader">أمين خدمة</option><option value="staff" selected>خادم</option></select></div>'
+    + '<option value="admin"' + (rl === 'admin' ? ' selected' : '') + '>أدمن — كل الصلاحيات</option>'
+    + '<option value="leader"' + (rl === 'leader' ? ' selected' : '') + '>أمين خدمة</option>'
+    + '<option value="staff"' + (rl === 'staff' ? ' selected' : '') + '>خادم</option></select></div>'
     + '<button class="att-btn att-btn-orange" id="u-save" onclick="saveUser()">إضافة الحساب</button>');
+}
+
+function userDone(nm, em, pw, gen) {
+  openSheet('<div class="row-between"><div class="att-title" style="font-size:17px">الحساب اتعمل</div><button class="rw-x" onclick="closeUserSheet()">×</button></div>'
+    + '<div class="att-sub" style="font-size:13px;line-height:1.7">' + esc(nm) + ' بقى حساب في «' + esc(curBranch().name || S.cur) + '».</div>'
+    + (gen ? '<div class="att-sub" style="font-size:12px;line-height:1.6">الإيميل ده افتراضي للدخول بس، ومش بريد حقيقي. يقدر يغيّره من حسابه في التطبيق.</div>' : '')
+    + '<div class="att-field"><label>الإيميل</label><input id="u-em" dir="ltr" readonly value="' + esc(em) + '"></div>'
+    + '<div class="att-field"><label>كلمة السر المؤقتة — بتظهر مرة واحدة بس</label><input id="u-pw" dir="ltr" readonly value="' + esc(pw) + '"></div>'
+    + '<button class="att-btn" onclick="copyCreds()">انسخ الإيميل وكلمة السر</button>'
+    + '<button class="att-btn att-btn-ghost" onclick="closeUserSheet()">تمام</button>');
+}
+
+function copyCreds() {
+  const a = document.getElementById('u-em'), b = document.getElementById('u-pw');
+  if (!a || !b) return;
+  const txt = a.value + ' — ' + b.value;
+  const done = function () { toast('اتنسخوا'); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () { toast('حددهم وانسخهم', 'err'); });
+  else { b.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('حددهم وانسخهم', 'err'); } }
 }
 
 async function saveUser() {
   const btn = document.getElementById('u-save');
   const nm = (document.getElementById('u-n').value || '').trim();
-  const em = (document.getElementById('u-e').value || '').trim();
+  const gen = !!window.__rwGen;
+  const em = gen ? '' : (document.getElementById('u-e') ? document.getElementById('u-e').value || '' : '').trim();
   const ph = (document.getElementById('u-p').value || '').trim();
   const role = document.getElementById('u-r').value;
-  if (btn) { btn.disabled = true; btn.textContent = 'بيتحفظ...'; }
+  const setBusy = function (txt) { if (btn) { btn.disabled = true; btn.textContent = txt; } };
+  const idle = function () { if (btn) { btn.disabled = false; btn.textContent = 'إضافة الحساب'; } };
+  setBusy('بيتحفظ...');
   try {
-    const r = await api('branchUserAdd', { token: S.token, slug: S.cur, section: 'users', name: nm, email: em, phone: ph, role: role });
-    if (!r.ok) { if (btn) { btn.disabled = false; btn.textContent = 'إضافة الحساب'; } toast(userErr(r), 'err'); return; }
-    openSheet('<div class="row-between"><div class="att-title" style="font-size:17px">الحساب اتعمل</div><button class="rw-x" onclick="closeUserSheet()">×</button></div>'
-      + '<div class="att-sub" style="font-size:13px;line-height:1.7">' + esc(nm) + ' بقى حساب في «' + esc(curBranch().name || S.cur) + '».</div>'
-      + '<div class="att-field"><label>كلمة السر المؤقتة — بتظهر مرة واحدة بس</label><input id="u-pw" dir="ltr" readonly value="' + esc(r.password) + '"></div>'
-      + '<button class="att-btn" id="u-copy" onclick="copyPw()">انسخ كلمة السر</button>'
-      + '<button class="att-btn att-btn-ghost" onclick="closeUserSheet()">تمام</button>');
+    if (!gen) {
+      const r = await api('branchUserAdd', { token: S.token, slug: S.cur, section: 'users', name: nm, email: em, phone: ph, role: role });
+      if (!r.ok) { idle(); toast(userErr(r), 'err'); return; }
+      userDone(nm, r.username || em, r.password, false);
+      return;
+    }
+    setBusy('بيدوّر على إيميل فاضي...');
+    const base = String(S.cur).replace(/[^a-z0-9]/g, '');
+    for (let i = 1; i <= 30; i++) {
+      const cand = base + i + '@rohwahed.app';
+      const r = await api('branchUserAdd', { token: S.token, slug: S.cur, section: 'users', name: nm, email: cand, phone: ph, role: role });
+      if (r.ok) { userDone(nm, r.username || cand, r.password, true); return; }
+      if (r.error !== 'email_exists') { idle(); toast(userErr(r), 'err'); return; }
+    }
+    idle(); toast('مقدرتش ألاقي إيميل فاضي، جرّب تاني', 'err');
   } catch (e) {
-    if (btn) { btn.disabled = false; btn.textContent = 'إضافة الحساب'; }
-    toast('مفيش اتصال بالسيرفر', 'err');
+    idle(); toast('مفيش اتصال بالسيرفر', 'err');
   }
 }
 
